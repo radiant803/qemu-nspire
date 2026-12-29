@@ -3,15 +3,21 @@
 A PC emulator that runs on a graphing calculator. It is a port of [QEMU](https://www.qemu.org) 0.15.1 to the
 TI-Nspire CX II, as an [Ndless](https://ndless.me) program. It boots DOS, Windows 3.1 and even Windows 95.
 
+![Windows 95 with the Start menu open, running on a real TI-Nspire CX II](screenshots/calculator-win95.jpg)
+
+*Windows 95 running on a real TI-Nspire CX II.*
+
+### More pictures, from the simulator
+
 | | |
 |---|---|
 | ![Windows 95 with the Start menu open](screenshots/win95-start.png) | ![Notepad in Windows 95](screenshots/win95-notepad.png) |
 | ![Windows 3.1 Program Manager](screenshots/win31-desktop.png) | ![Solitaire in Windows 3.1](screenshots/win31-solitaire.png) |
 | ![FreeDOS](screenshots/freedos.png) | ![Choosing a disk image](screenshots/qemu-files.png) |
 
-**These pictures were taken in a simulator**, not on a calculator. They show what the same `qemu.tns` draws on its 320×240 screen, enlarged 2×
-([simulator specs](#the-simulator)). TI's screen capture cannot be used, because the calculator does not answer over USB while QEMU runs. A photo of a real
-calculator will follow.
+**The pictures in this table were taken in a simulator**, not on a calculator. They show what the same `qemu.tns` draws on its 320×240 screen, enlarged 2×
+([simulator specs](#the-simulator)). TI's screen capture cannot be used, because the calculator
+does not answer over USB while QEMU runs.
 
 ## What works
 
@@ -107,6 +113,7 @@ calculator behaves like roughly 80 to 100 million instructions per second. This 
 
 We plan to work on these. There are no dates yet.
 
+- [ ] **The status dot** in the corner is drawn as four small marks along the top edge of the screen. It is harmless.
 - [ ] **Changing floppies** only works if the PC started with a floppy in the drive.
 - [ ] **Windows 95 is slow.** Menus and programs can take 5 to 20 seconds to open the first time.
 - [ ] **Fast typing gets ahead of Windows 95.** The letters are kept, but appear late.

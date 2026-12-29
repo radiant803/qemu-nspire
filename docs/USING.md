@@ -70,7 +70,8 @@ DOS programs need a mouse driver, such as CTMOUSE.
 The PC's picture is shrunk to the calculator's 320×240 screen. **menu + z**, or **Screen size** in the doc menu, goes through three sizes: *whole*,
 *large* and *largest*. When enlarged and with the touchpad set to arrow keys, slide a finger to move around the picture.
 
-The small coloured dot in the corner shows what QEMU is doing:
+Small coloured marks at the top of the screen show what QEMU is doing. They are meant to be one dot in the corner, but a known bug spreads it over four
+places along the top edge. While the colour is changing, the marks can briefly differ:
 
 | Dot | Meaning |
 |---|---|
