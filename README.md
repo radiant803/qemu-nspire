@@ -3,9 +3,9 @@
 A PC emulator that runs on a graphing calculator. It is a port of [QEMU](https://www.qemu.org) 0.15.1 to the
 TI-Nspire CX II, as an [Ndless](https://ndless.me) program. It boots DOS, Windows 3.1 and even Windows 95.
 
-![Windows 95 with the Start menu open, running on a real TI-Nspire CX II](screenshots/calculator-win95.jpg)
+<img src="screenshots/calculator-win95.jpg" width="480" alt="Windows 95 with My Computer and the Start menu open, running on a real TI-Nspire CX II">
 
-*Windows 95 running on a real TI-Nspire CX II. The small marks along the top edge come from a drawing mistake in the version used for this photo, and are fixed now.*
+*Windows 95 running on a real TI-Nspire CX II. The small square in the top left corner is QEMU's [status dot](docs/USING.md#screen).*
 
 ### More pictures, from the simulator
 
