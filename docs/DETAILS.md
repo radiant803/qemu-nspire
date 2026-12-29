@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-These are working notes from development. **The FreeDOS, games and Arch Linux images they mention are not in this repository.** `dist/` holds the app itself, the processor test and the source patch.
+These are working notes from development. **The FreeDOS, games and Arch Linux images they mention are not in this repository.** The FreeDOS disk in this repository is a newer one; see [`freedos/`](../freedos).
 
 Emulates an x86 PC (VGA, PS/2 keyboard and mouse, floppy, hard disk, CD) with QEMU's own
 just-in-time translator generating ARM code on the calculator.
@@ -11,25 +11,25 @@ just-in-time translator generating ARM code on the calculator.
 
 ## Install
 1. Back up your documents.
-2. Copy `dist/qemu.tns` and your disk images into the `ndless` folder. Image names must end in `.tns`:
+2. Copy `qemu.tns` and your disk images into the `ndless` folder. Image names must end in `.tns`:
    `dos.img.tns`, `tools.iso.tns`, `disk.qcow2.tns` (also vmdk, vdi, vhd).
 3. Open `qemu.tns`. Needs Ndless r2016 or newer.
 
-First run: open `cputest.qemu.tns` from QEMU's file list (copy `cputest.img.tns` and `cputest.qemu.tns` too).
+First run: open `cputest.qemu.tns` from QEMU's file list (copy `cputest.img.tns` and `cputest.qemu.tns` from `tests/cputest/` too).
 It should show "CPU TEST done"; `cpuresult.txt.tns` should equal `tests/cpu-reference.txt`.
 
 ## FreeDOS
-`dist/freedos.img.tns` is the FreeDOS 1.4 boot floppy with one change: it goes to the `A:\>` prompt instead of
+`freedos.img.tns` is the FreeDOS 1.4 boot floppy with one change: it goes to the `A:\>` prompt instead of
 the installer (type `SETUP` for that). Tested in the simulator: boots, runs commands, and a saved file is still
-there after quitting and starting again. `dist/freedos-installer/` has the unchanged 1.44 MB disks;
+there after quitting and starting again. `freedos-installer/` has the unchanged 1.44 MB disks;
 installing to a hard disk image has not been tried. Source: freedos.org, checksum verified.
 
-`dist/games.img.tns` is the same disk with ten small free games from the official FreeDOS 1.4 collection (packages with sources and
+`games.img.tns` is the same disk with ten small free games from the official FreeDOS 1.4 collection (packages with sources and
 licences in `dl/games/zip`): Zmiy (SNAKE), vitetris (TETRIS), INVADERS, ROW4, SENET, HANGMAN, SAYSWHO, ELIZA, and with the mouse BLKDROP
 and SUDOKU86. It also loads CTMOUSE and NANSI. All start in the simulator, and the touchpad works as a mouse there.
 
 ## Arch Linux
-`dist/arch.qcow2.tns` (18 MB, grows as you save) is Arch Linux 0.5 (2003, Linux 2.4.21), installed with Arch's own `pacman` from
+`arch.qcow2.tns` (18 MB, grows as you save) is Arch Linux 0.5 (2003, Linux 2.4.21), installed with Arch's own `pacman` from
 the official CD: 45 packages with bash, vim and pacman. Log in as `root`, no password. **Always type `halt` and wait for
 "Power down" before quitting.** Works with 8 MB of RAM, better with 16. To save room it leaves out compilers, perl, man pages,
 translations and unused drivers; there is no network. Rebuild it with `tests/arch/build.py`.
@@ -90,6 +90,6 @@ anything not restored.
 
 ## Build
 `make -j8` with the Ndless SDK's tools on the `PATH` (`source env.sh` does that if the SDK is in `.sdk`); `sim/build.sh` for the simulator.
-`nspire/` is the platform layer, `qemu/` the modified source, `dist/qemu-0.15.1-nspire.patch` the changes.
+`src/nspire/` is the platform layer, `src/qemu/` the modified source, `src/qemu-0.15.1-nspire.patch` the changes.
 
 QEMU is GPLv2; pass on the source together with the program.

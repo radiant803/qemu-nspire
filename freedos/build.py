@@ -6,7 +6,7 @@ PACKAGES:   folder with the package .zip files of FreeDOS 1.4 (PKGS below); each
 BOOTFLOPPY: 144m/x86BOOT.img from FD14-FloppyEdition.zip; only used to start the PC that prepares the disk
 Needs a Mac with UTM, like the other scripts that use tests/win31/vm.py, and build/qimg (made by tests/media.sh)."""
 import atexit, os, shutil, struct, subprocess, sys, time, zipfile
-top = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, top + "/tests/win31")
+top = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, top + "/tests/win31")
 from vm import VM
 pk, boot, out = map(os.path.abspath, sys.argv[1:4]); os.makedirs(out, exist_ok=True); here = os.path.dirname(os.path.abspath(__file__))
 PKGS = {"attrib": "ATTRIB.COM", "chkdsk": "CHKDSK.EXE", "choice": "CHOICE.EXE", "ctmouse": "CTMOUSE.EXE", "deltree": "DELTREE.COM", "edit": "EDIT.EXE EDIT.HLP",

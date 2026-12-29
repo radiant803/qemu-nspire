@@ -7,7 +7,18 @@ TI-Nspire CX II, as an [Ndless](https://ndless.me) program. It boots DOS, Window
 
 *Windows 95 running on a real TI-Nspire CX II. The small square in the top left corner is QEMU's [status dot](docs/USING.md#screen).*
 
-### More pictures, from the simulator
+## Download
+
+Both files are at the top of this repository. Click to download:
+
+| File | What it is |
+|---|---|
+| **[`qemu.tns`](https://github.com/radiant803/qemu-nspire/raw/main/qemu.tns)** | The app (0.7 MB) |
+| **[`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/raw/main/freedos.qcow2.tns)** | A ready-made FreeDOS disk to try it with (0.9 MB) |
+
+Then follow [Install](#install). They are also on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest).
+
+## Screenshots
 
 | | |
 |---|---|
@@ -34,13 +45,11 @@ just-in-time compiler.
 
 ## Install
 
-**No building needed.** The finished app is in this repository: [`dist/qemu.tns`](dist/qemu.tns). It is a normal Ndless app, installed like any other:
+`qemu.tns` is a normal Ndless app, installed like any other. You do not have to build anything.
 
 1. Have a **TI-Nspire CX II** with [Ndless](https://ndless.me) r2016 or newer installed and running.
 2. **Back up your calculator.** Ndless apps run without memory protection, so a bug can force a restart. Do not use this in an exam.
-3. Download these two files from the [download page](https://github.com/radiant803/qemu-nspire/releases/latest):
-   - [`qemu.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/qemu.tns), the app
-   - [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/freedos.qcow2.tns), a ready-made FreeDOS disk (0.9 MB)
+3. [Download](#download) `qemu.tns` and `freedos.qcow2.tns`.
 4. Copy both to the calculator like any document, for example with [TI's website](https://nspireconnect.ti.com). Leave about 5 MB free, because the disk grows
    as you save files.
 5. Open `qemu.tns` from My Documents, choose **Start a disk image** and pick `freedos.qcow2`. Keep the suggested RAM.
@@ -55,7 +64,7 @@ four seconds.
 
 - **Tested in the simulator:** starting, restarting, saving files, the editor, `CHKDSK` and switching off, with 4, 12 and 16 MB of RAM. It has not been tried on a real calculator yet.
 - **Based on what ran on a real CX II:** it uses the same kernel, command shell and most of the same programs as the FreeDOS floppy we tested there.
-- **Free software:** every program comes unchanged from the official FreeDOS packages. They are on the download page with their source code, as `freedos-packages-and-sources.zip`.
+- **Free software:** every program comes unchanged from the official FreeDOS packages. They are in the [`freedos`](freedos) folder with their source code.
 
 ## Disk images are prepared on a computer
 
@@ -141,12 +150,26 @@ We plan to work on these. There are no dates yet.
 - No sound, network or USB, and no 64-bit systems.
 - The calculator does not answer over USB while QEMU is running.
 
+## What is in this repository
+
+| | |
+|---|---|
+| [`qemu.tns`](qemu.tns) | **The app** |
+| [`freedos.qcow2.tns`](freedos.qcow2.tns) | **The FreeDOS disk** |
+| [`docs/`](docs) | The guides |
+| [`freedos/`](freedos) | How the FreeDOS disk is made, and the source code of its programs |
+| [`src/nspire/`](src/nspire) | The calculator side of the port |
+| [`src/qemu/`](src/qemu) | QEMU 0.15.1 with the changes for the calculator |
+| [`sim/`](sim) | The simulator |
+| [`tests/`](tests) | Automatic tests, and the processor test for the calculator |
+| [`screenshots/`](screenshots) | Pictures |
+
 ## Build
 
-You only need this to change the code. [`dist/qemu.tns`](dist/qemu.tns) is ready to use.
+You only need this to change the code.
 
 ```sh
-make -j8        # writes dist/qemu.tns; needs the Ndless SDK and Python 3
+make -j8        # writes qemu.tns; needs the Ndless SDK and Python 3
 ```
 
 See [Building and testing](docs/BUILDING.md). QEMU 0.15.1 is old on purpose: later versions need threads, which Ndless does not have.
@@ -158,6 +181,6 @@ See [Building and testing](docs/BUILDING.md). QEMU 0.15.1 is old on purpose: lat
 ## Licence
 
 QEMU as a whole is released under the GNU General Public License, version 2; some parts have other compatible licences. See
-`qemu/LICENSE` and `qemu/COPYING`. The files in `nspire/` are under the GPL, version 2 or later.
+`src/qemu/LICENSE` and `src/qemu/COPYING`. The files in `src/nspire/` are under the GPL, version 2 or later.
 
 This project is not connected to Texas Instruments, Microsoft or the QEMU project. Their names and trademarks belong to them.

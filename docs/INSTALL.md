@@ -36,10 +36,11 @@ Check your OS version on the calculator before you start. Do not update the OS w
 
 You need:
 
-1. [`qemu.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/qemu.tns), the app. It is ready to use, so you do not have to build anything. It is a normal Ndless app: copy it to the calculator and open it
-2. At least one disk image. The easiest is our ready-made [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/freedos.qcow2.tns). To use other systems, see [Making disk images](IMAGES.md)
+1. [`qemu.tns`](https://github.com/radiant803/qemu-nspire/raw/main/qemu.tns), the app. It is ready to use, so you do not have to build anything. It is a normal Ndless app: copy it to the calculator and open it
+2. At least one disk image. The easiest is our ready-made [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/raw/main/freedos.qcow2.tns). To use other systems, see [Making disk images](IMAGES.md)
 
-Both are on the [download page](https://github.com/radiant803/qemu-nspire/releases/latest). To check a download, compare it with `SHA256SUMS.txt` there.
+Both are at the top of this repository, and on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest). To check a file from the releases page, compare it with
+`SHA256SUMS.txt` there.
 
 **Every file name must end in `.tns`**, or the calculator will not accept it. Add it to the full name:
 
@@ -89,7 +90,7 @@ If you see *"This document type is not supported"* or something similar, Ndless 
 
 ## 5. Optional: check that everything works
 
-`cputest.img.tns` and `cputest.qemu.tns` from the [`dist`](../dist) folder test the emulated processor on your calculator. This test expects its files in a folder called `ndless`:
+`cputest.img.tns` and `cputest.qemu.tns` from the [`tests/cputest`](../tests/cputest) folder test the emulated processor on your calculator. This test expects its files in a folder called `ndless`:
 
 1. Put both files in a folder named `ndless` in My Documents. Open `qemu.tns`, choose **Start a disk image...** and pick `cputest.qemu`.
 2. Wait for **CPU TEST done**, then quit.

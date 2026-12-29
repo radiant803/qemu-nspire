@@ -16,7 +16,7 @@ printf 'expect 20000 UI TEST ready\ntype typing works~n\nexpect 3000 typing work
 { echo 'expect 20000 UI TEST ready'; for i in $(seq 12); do printf 'key doc\nwait 300\nkey r\nwait 100\nkey enter\nwait 300\nkey enter\nwait 400\nexpect 20000 UI TEST ready\n'; done; echo 'wait 3000'; echo 'type still alive~n'; echo 'expect 3000 still alive'; echo 'wait 3600000'; echo 'type one hour later~n'; echo 'expect 3000 one hour later'; echo quit; } > $W/soak.s
 printf 'expect 200000 CPU TEST done\nquit\n' > $W/tb.s
 r() { sim/run.sh $W $2 --arg=/documents/ndless/$3 > $W/$1.log 2>&1; echo "$1: $(grep -E 'found|FAIL|RESULT|STOP' $W/$1.log | tail -3 | tr '\n' ' ')"; }
-cp dist/qemu.tns $D/; S=tests/scripts/disk.txt
+cp qemu.tns $D/; S=tests/scripts/disk.txt
 r hdd $S hd.img.tns & r qcow2 $S hd.qcow2.tns & r vmdk $S hd.vmdk.tns & r vdi $S hd.vdi.tns & wait
 r cd $W/cd.s cd.iso.tns & r smalltb $W/tb.s tb.qemu.tns & r soak $W/soak.s ../ndless/hd.img.tns & wait
 cmp tests/cpu-reference.txt $D/ser.tns && echo "CPU test with a 1 MB code cache: identical"

@@ -16,7 +16,7 @@ If your SDK is in a folder `.sdk` inside the project, `source env.sh` sets the `
 ## Build
 
 ```sh
-make -j8            # dist/qemu.tns
+make -j8            # qemu.tns
 sim/build.sh        # sim/nsim
 ```
 
@@ -32,7 +32,7 @@ tests/safety.sh     # 29 checks: hangs, little memory, full storage, wrong input
 `cputest.sh` should end with *identical to reference (124 lines)*, and every line of `safety.sh` should start with *ok*.
 
 These need a Mac with [UTM](https://mac.getutm.app) in `/Applications`, whose QEMU they use for comparison and for converting images: `media.sh` (disk formats, and a simulated hour), `armtest.sh`,
-`ref.sh`, `keys.py` and the scripts in `freedos/`, `win31/`, `win95/` and `arch/`.
+`ref.sh`, `keys.py` and the scripts in `win31/`, `win95/` and `arch/`, as well as `freedos/build.py`.
 
 ## The simulator
 
@@ -69,6 +69,6 @@ python3 tests/ppm2png.py 2 screen.ppm screen.png
 
 | Folder | Contents |
 |---|---|
-| `nspire/` | The calculator side |
-| `qemu/` | QEMU 0.15.1 with this port's changes |
-| `dist/qemu-0.15.1-nspire.patch` | The same changes as a patch. Applied to the official QEMU 0.15.1 source with `patch -p1`, it gives exactly `qemu/` |
+| `src/nspire/` | The calculator side |
+| `src/qemu/` | QEMU 0.15.1 with this port's changes |
+| `src/qemu-0.15.1-nspire.patch` | The same changes as a patch. Applied to the official QEMU 0.15.1 source with `patch -p1`, it gives exactly `src/qemu/` |

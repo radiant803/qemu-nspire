@@ -1,9 +1,9 @@
 # QEMU for the TI-Nspire CX II (ndless). Run: source env.sh && make -j8
-Q   := qemu
-N   := nspire
+Q   := src/qemu
+N   := src/nspire
 B   := build
 CC  := nspire-gcc
-OUT := dist/qemu.tns
+OUT := qemu.tns
 
 INC := -I$(N)/include -I$(N) -I$(B)/gen -I$(Q) -I$(Q)/hw -I$(Q)/target-i386 \
        -I$(Q)/tcg -I$(Q)/tcg/arm -I$(Q)/fpu
@@ -12,7 +12,7 @@ WARN := -Wall -Wno-unused -Wno-sign-compare -Wno-pointer-sign -Wno-missing-brace
         -Wno-implicit-fallthrough -Wno-misleading-indentation -Wno-array-bounds \
         -Werror=implicit-function-declaration -Werror=int-conversion \
         -Werror=incompatible-pointer-types -Werror=return-type
-BASE := -marm -std=gnu99 -fcommon -fno-strict-aliasing -fwrapv \
+BASE := -fmacro-prefix-map=src/= -marm -std=gnu99 -fcommon -fno-strict-aliasing -fwrapv \
         -fno-delete-null-pointer-checks -fno-tree-vectorize -ffunction-sections \
         -fdata-sections -fstack-usage -g1 -D__STDC_FORMAT_MACROS -D_GNU_SOURCE -U__INT32_TYPE__ -D__INT32_TYPE__=int -U__UINT32_TYPE__ "-D__UINT32_TYPE__=unsigned int"
 QFLAGS := $(BASE) $(WARN) $(INC) -DNEED_CPU_H -DNDEBUG_UNUSED -include $(N)/nsp-force.h
