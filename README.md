@@ -38,13 +38,24 @@ just-in-time compiler.
 
 1. Have a **TI-Nspire CX II** with [Ndless](https://ndless.me) r2016 or newer installed and running.
 2. **Back up your calculator.** Ndless apps run without memory protection, so a bug can force a restart. Do not use this in an exam.
-3. Download [`dist/qemu.tns`](dist/qemu.tns) (use GitHub's *Download raw file* button) and copy it to the calculator like any document, for example with
-   [TI's website](https://nspireconnect.ti.com).
-4. Copy a disk image the same way. Every name must end in `.tns`, for example `freedos.img.tns`. None are included; see [where they come from](#disk-images-are-prepared-on-a-computer).
-5. Open `qemu.tns` from My Documents, choose **Start a disk image** and pick yours. Keep the suggested RAM.
+3. Download these two files from the [download page](https://github.com/radiant803/qemu-nspire/releases/latest):
+   - [`qemu.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/qemu.tns), the app
+   - [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/freedos.qcow2.tns), a ready-made FreeDOS disk (0.9 MB)
+4. Copy both to the calculator like any document, for example with [TI's website](https://nspireconnect.ti.com). Leave about 5 MB free, because the disk grows
+   as you save files.
+5. Open `qemu.tns` from My Documents, choose **Start a disk image** and pick `freedos.qcow2`. Keep the suggested RAM.
 
 **doc** opens QEMU's menu, and **scratchpad** switches the touchpad between arrow keys and mouse. Shut the system down before you quit. If the PC is stuck, hold **esc + del** for
 four seconds.
+
+## The FreeDOS disk
+
+`freedos.qcow2.tns` is a 100 MB hard disk with FreeDOS 1.4, compressed to 0.9 MB. It has the usual DOS commands, a text editor (`EDIT`), and drivers for memory and mouse. Type
+`EDIT README.TXT` for help, and `HALT` to switch off.
+
+- **Tested in the simulator:** starting, restarting, saving files, the editor, `CHKDSK` and switching off, with 4, 12 and 16 MB of RAM. It has not been tried on a real calculator yet.
+- **Based on what ran on a real CX II:** it uses the same kernel, command shell and most of the same programs as the FreeDOS floppy we tested there.
+- **Free software:** every program comes unchanged from the official FreeDOS packages. They are on the download page with their source code, as `freedos-packages-and-sources.zip`.
 
 ## Disk images are prepared on a computer
 

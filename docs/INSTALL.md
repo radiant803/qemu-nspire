@@ -36,9 +36,10 @@ Check your OS version on the calculator before you start. Do not update the OS w
 
 You need:
 
-1. [`dist/qemu.tns`](../dist/qemu.tns) from this repository. It is ready to use, so you do not have to build anything. It is a normal Ndless app: copy it to the
-   calculator and open it
-2. At least one disk image with a system **already installed on a computer**, or a floppy that starts by itself, such as FreeDOS. See [Making disk images](IMAGES.md)
+1. [`qemu.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/qemu.tns), the app. It is ready to use, so you do not have to build anything. It is a normal Ndless app: copy it to the calculator and open it
+2. At least one disk image. The easiest is our ready-made [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/freedos.qcow2.tns). To use other systems, see [Making disk images](IMAGES.md)
+
+Both are on the [download page](https://github.com/radiant803/qemu-nspire/releases/latest). To check a download, compare it with `SHA256SUMS.txt` there.
 
 **Every file name must end in `.tns`**, or the calculator will not accept it. Add it to the full name:
 

@@ -13,6 +13,8 @@ simulator. Parts marked *(not tested by us)* come from the tools' own documentat
 
 ## Quick start
 
+**Just want to try it?** Download the ready-made [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/releases/latest/download/freedos.qcow2.tns) and copy it to the calculator. The rest of this page is for making your own.
+
 Your computer needs QEMU ([Tools](#tools)). To turn any disk image you have into one for the calculator:
 
 ```sh
@@ -147,6 +149,8 @@ The CD is then drive D:. The message *"BAD Controller at I-O address..."* from U
 ## Hard disk images
 
 This makes a hard disk that starts FreeDOS, a free system that runs most DOS programs. Every step was tested as written.
+
+Our ready-made FreeDOS disk was built in a similar way by a script, [`tests/freedos/build.py`](../tests/freedos/build.py).
 
 ### 1. Get FreeDOS
 

@@ -47,6 +47,8 @@
 
 **Letters arrive late.** Windows 95 is behind; they appear when it catches up.
 
+**`CHKDSK` seems to hang.** It shows nothing while it works. Our FreeDOS disk took 38 seconds in the simulator, and a real calculator is slower.
+
 **Windows 95 offers Safe mode.** It was not shut down properly last time. Choose **1. Normal**.
 
 **"Windows protection error" on your computer.** See [slow the PC down](WINDOWS.md#second-part-slow-the-pc-down).

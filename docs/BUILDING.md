@@ -32,7 +32,7 @@ tests/safety.sh     # 29 checks: hangs, little memory, full storage, wrong input
 `cputest.sh` should end with *identical to reference (124 lines)*, and every line of `safety.sh` should start with *ok*.
 
 These need a Mac with [UTM](https://mac.getutm.app) in `/Applications`, whose QEMU they use for comparison and for converting images: `media.sh` (disk formats, and a simulated hour), `armtest.sh`,
-`ref.sh`, `keys.py` and the scripts in `win31/`, `win95/` and `arch/`.
+`ref.sh`, `keys.py` and the scripts in `freedos/`, `win31/`, `win95/` and `arch/`.
 
 ## The simulator
 
