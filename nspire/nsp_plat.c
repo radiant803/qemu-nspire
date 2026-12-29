@@ -176,7 +176,7 @@ int nsp_mark(int what)
         return old;
     }
     for (int y = 0; y < 7; y++) {
-        volatile uint16_t *p = (volatile uint16_t *)fb + y * 240;
+        volatile uint16_t *p = (volatile uint16_t *)fb + y * NSP_SCREEN_W;
         for (int x = 0; x < 7; x++) {
             p[x] = x < 6 && y < 6 ? colour[what] : 0;
         }

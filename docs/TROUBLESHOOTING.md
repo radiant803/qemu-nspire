@@ -35,9 +35,9 @@
 
 ## While the PC runs
 
-**It seems to hang.** Look at the coloured marks along the top edge of the screen. If they are green or change colour, the PC is working. Windows 95 takes about 3 minutes to start.
+**It seems to hang.** Look at the dot in the top left corner of the screen. If it is green or changes colour, the PC is working. Windows 95 takes about 3 minutes to start.
 
-**It really hangs.** Hold **esc + del** for four seconds. If that does not work either, restart the calculator, then install Ndless again. Please report it, with a photo that shows the marks.
+**It really hangs.** Hold **esc + del** for four seconds. If that does not work either, restart the calculator, then install Ndless again. Please report it, with a photo that shows the dot.
 
 **The mouse pointer does not move.** Press **scratchpad** to switch the touchpad to mouse. In DOS, load a mouse driver first.
 
@@ -64,6 +64,6 @@ Please include:
 1. The calculator model and OS version, and the Ndless version
 2. Which system you ran, the image format, and the amount of RAM
 3. What you did, what you expected and what happened
-4. A photo of the screen, if possible with the coloured marks at the top
+4. A photo of the screen, if possible with the coloured dot
 
 Do not attach images that contain Windows or other software you may not share.

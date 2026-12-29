@@ -5,7 +5,7 @@ TI-Nspire CX II, as an [Ndless](https://ndless.me) program. It boots DOS, Window
 
 ![Windows 95 with the Start menu open, running on a real TI-Nspire CX II](screenshots/calculator-win95.jpg)
 
-*Windows 95 running on a real TI-Nspire CX II.*
+*Windows 95 running on a real TI-Nspire CX II. The small marks along the top edge come from a drawing mistake in the version used for this photo, and are fixed now.*
 
 ### More pictures, from the simulator
 
@@ -83,6 +83,7 @@ The app was tested and debugged on a **real TI-Nspire CX II** as well as in the 
 | Froze at an idle DOS prompt after a minute or two | Calculator | Not seen again since the fix |
 | Suggested more RAM than would fit | Calculator | Fixed |
 | Mouse pointer did not move in Windows | Calculator | Fixed, confirmed on the calculator |
+| Status dot drawn as four marks along the top edge | Calculator photo | Fixed, checked in the simulator |
 | Letters lost while Windows 95 was busy | Simulator | Fixed, confirmed on the calculator |
 
 The simulator was then used to repeat a problem, find its cause and check the fix, and for automatic tests: the processor, disk formats, full storage, little memory, and a simulated hour
@@ -113,7 +114,6 @@ calculator behaves like roughly 80 to 100 million instructions per second. This 
 
 We plan to work on these. There are no dates yet.
 
-- [ ] **The status dot** in the corner is drawn as four small marks along the top edge of the screen. It is harmless.
 - [ ] **Changing floppies** only works if the PC started with a floppy in the drive.
 - [ ] **Windows 95 is slow.** Menus and programs can take 5 to 20 seconds to open the first time.
 - [ ] **Fast typing gets ahead of Windows 95.** The letters are kept, but appear late.
