@@ -4,12 +4,44 @@
 
 A disk image is one file that holds a whole floppy, hard disk or CD. This page shows how to make your own on a computer and use them on the calculator.
 
+**[Can I use an image I already have?](#can-i-use-an-image-i-already-have)**
+
 1. [Quick start](#quick-start) · 2. [Tools](#tools) · 3. [Formats](#which-formats-work) · 4. [Floppies](#floppy-images) · 5. [CDs](#cd-images)
 · 6. [Hard disks](#hard-disk-images) · 7. [Adding files](#adding-files-to-a-hard-disk-image) · 8. [Making it small](#making-an-image-small)
 · 9. [Other systems](#other-operating-systems) · 10. [Checklist](#checklist)
 
 **How this page was tested:** the commands were run on a Mac with the QEMU 10.0.2 that is part of UTM, and the results were started in this project's
 simulator. Parts marked *(not tested by us)* come from the tools' own documentation.
+
+## Can I use an image I already have?
+
+**Often, but not every image works.** Two things have to be right.
+
+**1. QEMU must be able to open the file**
+
+| You have | What to do |
+|---|---|
+| `.img`, a floppy | Add `.tns` to the name. Do not convert it |
+| `.img`, a hard disk | Add `.tns` to the name. Better: [convert it](#quick-start), because an `.img` takes up its full size on the calculator |
+| `.qcow2` | Usually [convert it](#quick-start). Images made with today's QEMU settings do not open |
+| `.iso`, `.vdi`, `.vhd`, most `.vmdk` | Add `.tns` to the name |
+
+To see which kind of qcow2 you have, run `qemu-img info disk.qcow2`. `compat: 0.10` works, `compat: 1.1` must be converted.
+
+**2. The system inside must suit this PC**
+
+It must be bootable (already installed, or a disk that starts by itself), made for 32-bit x86 PCs, and happy with about 16 MB of RAM or less.
+
+| System | Works? |
+|---|---|
+| FreeDOS, MS-DOS 6.22, Windows 3.1, Windows 95 | Yes, tested on a real CX II or in the simulator |
+| Arch Linux 0.5 (2003) | Yes, in the simulator |
+| Other DOS floppies and DOS programs | Many should. Not all tested |
+| Windows 98 | Not tested. It needs more memory than Windows 95 |
+| Windows XP and newer, today's Linux | No, they need far more memory |
+| Anything 64-bit, or for ARM (Raspberry Pi, phones) | No |
+
+You do not have to prepare DOS floppies. **Install bigger systems on a computer first,** because installing on the calculator would be very slow.
 
 ## Quick start
 

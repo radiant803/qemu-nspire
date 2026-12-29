@@ -78,6 +78,9 @@ four seconds.
 
 So the times on this page are for **starting** an installed system, not for installing one. Running a Windows installer on the calculator itself has not been tried and would be very slow.
 
+**Have an image already?** Not every `.img` or `.qcow2` works, and most new `.qcow2` files must be converted first. See
+[Can I use an image I already have?](docs/IMAGES.md#can-i-use-an-image-i-already-have)
+
 [Making disk images](docs/IMAGES.md) shows how to do the same with your own.
 
 ## Documentation
