@@ -1,0 +1,6 @@
+expect 20000 UI TEST ready
+key esc
+key 5
+expect 5000 disk write
+text
+quit

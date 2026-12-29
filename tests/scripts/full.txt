@@ -1,0 +1,8 @@
+expect 20000 UI TEST ready
+key esc
+key 5
+wait 2500
+shot full
+key enter
+wait 300
+quit

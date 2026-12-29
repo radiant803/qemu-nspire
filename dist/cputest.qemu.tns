@@ -1,0 +1,2 @@
+# CPU self-test: writes its results to cpuresult.txt
+-m 4 -fda cputest.img -boot a -serial file:/documents/ndless/cpuresult.txt.tns

@@ -1,0 +1,5 @@
+expect 20000 UI TEST ready
+key esc
+key 6
+expect 2000 hanging now
+quit

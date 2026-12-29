@@ -1,0 +1,23 @@
+expect 20000 UI TEST ready
+key esc
+key 5
+wait 2500
+key enter
+wait 300
+key doc
+wait 300
+key enter
+wait 1500
+key enter
+wait 400
+key doc
+wait 300
+key r
+wait 100
+key enter
+wait 300
+key enter
+wait 2500
+key enter
+wait 400
+quit

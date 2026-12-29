@@ -1,0 +1,17 @@
+# Microsoft software: never publish
+/win31/
+/win95/
+/dist/win*.tns
+# downloads, tools and build results
+/build/
+/dl/
+/.sdk/
+*.ppm
+__pycache__/
+.DS_Store
+/sim/nsim
+# ready-made systems with their own licences: publish separately, with their sources
+/dist/arch.qcow2.tns
+/dist/freedos.img.tns
+/dist/games.img.tns
+/dist/freedos-installer/

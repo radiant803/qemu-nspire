@@ -1,0 +1,1453 @@
+diff -ruN qemu-0.15.1/aio.c ../../qemu/aio.c
+--- qemu-0.15.1/aio.c	2011-10-12 22:11:43
++++ ../../qemu/aio.c	2026-12-26 20:04:08
+@@ -154,6 +154,7 @@
+     if (qemu_aio_process_queue())
+         return;
+ 
++#ifndef CONFIG_NSPIRE   /* no descriptors to wait for: all I/O is synchronous */
+     do {
+         AioHandler *node;
+         fd_set rdfds, wrfds;
+@@ -227,4 +228,5 @@
+             walking_handlers = 0;
+         }
+     } while (ret == 0);
++#endif
+ }
+diff -ruN qemu-0.15.1/async.c ../../qemu/async.c
+--- qemu-0.15.1/async.c	2011-10-12 22:11:43
++++ ../../qemu/async.c	2026-12-26 20:22:59
+@@ -139,7 +139,11 @@
+ {
+     QEMUBH *bh, **bhp, *next;
+     int ret;
++    static int nesting;
+ 
++    /* A callback may poll again (for example through vm_stop). Only the
++       outermost call frees entries, as the others are being walked.  */
++    nesting++;
+     ret = 0;
+     for (bh = async_context->first_bh; bh; bh = next) {
+         next = bh->next;
+@@ -150,6 +154,10 @@
+             bh->idle = 0;
+             bh->cb(bh->opaque);
+         }
++    }
++
++    if (--nesting) {
++        return ret;
+     }
+ 
+     /* remove deleted bhs */
+diff -ruN qemu-0.15.1/block/qcow2.c ../../qemu/block/qcow2.c
+--- qemu-0.15.1/block/qcow2.c	2011-10-12 22:11:43
++++ ../../qemu/block/qcow2.c	2026-12-29 00:31:39
+@@ -236,8 +236,9 @@
+ 
+     s->cluster_cache = qemu_malloc(s->cluster_size);
+     /* one more sector for decompressed data alignment */
+-    s->cluster_data = qemu_malloc(QCOW_MAX_CRYPT_CLUSTERS * s->cluster_size
+-                                  + 512);
++    /* Used for one cluster at a time: a copied one, or the compressed form of
++     * one, whose length field allows up to two. QEMU's 32 clusters are 2 MB. */
++    s->cluster_data = qemu_malloc(2 * s->cluster_size + 512);
+     s->cluster_cache_offset = -1;
+ 
+     ret = qcow2_refcount_init(bs);
+diff -ruN qemu-0.15.1/block/qcow2.h ../../qemu/block/qcow2.h
+--- qemu-0.15.1/block/qcow2.h	2011-10-12 22:11:43
++++ ../../qemu/block/qcow2.h	2026-12-26 20:18:18
+@@ -49,10 +49,10 @@
+ #define MIN_CLUSTER_BITS 9
+ #define MAX_CLUSTER_BITS 21
+ 
+-#define L2_CACHE_SIZE 16
++#define L2_CACHE_SIZE 3
+ 
+ /* Must be at least 4 to cover all cases of refcount table growth */
+-#define REFCOUNT_CACHE_SIZE 4
++#define REFCOUNT_CACHE_SIZE 2
+ 
+ #define DEFAULT_CLUSTER_SIZE 65536
+ 
+diff -ruN qemu-0.15.1/block.c ../../qemu/block.c
+--- qemu-0.15.1/block.c	2011-10-12 22:11:43
++++ ../../qemu/block.c	2026-12-26 19:54:34
+@@ -254,9 +254,14 @@
+     return bdrv_create(drv, filename, options);
+ }
+ 
+-#ifdef _WIN32
++#ifdef CONFIG_NSPIRE
+ void get_tmp_filename(char *filename, int size)
+ {
++    abort();
++}
++#elif defined(_WIN32)
++void get_tmp_filename(char *filename, int size)
++{
+     char temp_dir[MAX_PATH];
+ 
+     GetTempPath(MAX_PATH, temp_dir);
+@@ -522,12 +527,38 @@
+ /*
+  * Opens a disk image (raw, qcow2, vmdk, ...)
+  */
++#ifdef CONFIG_NSPIRE
++static int bdrv_open_inner(BlockDriverState *bs, const char *filename, int flags,
++                           BlockDriver *drv);
++
++/* No temporary files here: the "file" driver keeps changes in memory. */
+ int bdrv_open(BlockDriverState *bs, const char *filename, int flags,
+               BlockDriver *drv)
+ {
++    extern bool nsp_open_overlay;
+     int ret;
+ 
+     if (flags & BDRV_O_SNAPSHOT) {
++        nsp_open_overlay = true;
++        ret = bdrv_open_inner(bs, filename,
++                              (flags & ~BDRV_O_SNAPSHOT) | BDRV_O_RDWR, drv);
++        nsp_open_overlay = false;
++        return ret;
++    }
++    return bdrv_open_inner(bs, filename, flags, drv);
++}
++
++static int bdrv_open_inner(BlockDriverState *bs, const char *filename, int flags,
++                           BlockDriver *drv)
++#else
++int bdrv_open(BlockDriverState *bs, const char *filename, int flags,
++              BlockDriver *drv)
++#endif
++{
++    int ret;
++
++#ifndef CONFIG_NSPIRE
++    if (flags & BDRV_O_SNAPSHOT) {
+         BlockDriverState *bs1;
+         int64_t total_size;
+         int is_protocol = 0;
+@@ -582,6 +613,7 @@
+         drv = bdrv_qcow2;
+         bs->is_temporary = 1;
+     }
++#endif
+ 
+     /* Find the right image format driver */
+     if (!drv) {
+diff -ruN qemu-0.15.1/console.c ../../qemu/console.c
+--- qemu-0.15.1/console.c	2011-10-12 22:11:43
++++ ../../qemu/console.c	2026-12-26 20:04:08
+@@ -1216,10 +1216,24 @@
+         chardata += s->text_y[0] * s->width;
+         for (i = s->text_y[0]; i <= s->text_y[1]; i ++)
+             for (j = 0; j < s->width; j ++, src ++)
++#ifdef CONFIG_NSPIRE
++            {
++                static const uint8_t ansi2vga[8] = { 0, 4, 2, 6, 1, 5, 3, 7 };
++                TextCell *c = &s->cells[src % (s->total_height * s->width)];
++                int fg = ansi2vga[c->t_attrib.fgcol & 7] | (c->t_attrib.bold ? 8 : 0);
++                int bg = ansi2vga[c->t_attrib.bgcol & 7];
++
++                if (c->t_attrib.invers) {
++                    int t = fg & 7; fg = bg; bg = t;
++                }
++                console_write_ch(chardata ++, c->ch | fg << 8 | bg << 12);
++            }
++#else
+                 console_write_ch(chardata ++, s->cells[src].ch |
+                                 (s->cells[src].t_attrib.fgcol << 12) |
+                                 (s->cells[src].t_attrib.bgcol << 8) |
+                                 (s->cells[src].t_attrib.bold << 21));
++#endif
+         dpy_update(s->ds, s->text_x[0], s->text_y[0],
+                    s->text_x[1] - s->text_x[0], i - s->text_y[0]);
+         s->text_x[0] = s->width;
+@@ -1277,6 +1291,12 @@
+ static DisplaySurface* defaultallocator_create_displaysurface(int width, int height)
+ {
+     DisplaySurface *surface = (DisplaySurface*) qemu_mallocz(sizeof(DisplaySurface));
++#ifdef CONFIG_NSPIRE
++    /* zero bits per pixel: consoles deliver characters, nothing is drawn */
++    surface->width = width;
++    surface->height = height;
++    return surface;
++#endif
+ 
+     int linesize = width * 4;
+     qemu_alloc_display(surface, width, height, linesize,
+@@ -1288,6 +1308,11 @@
+                                           int width, int height)
+ {
+     int linesize = width * 4;
++#ifdef CONFIG_NSPIRE
++    surface->width = width;
++    surface->height = height;
++    return surface;
++#endif
+     qemu_alloc_display(surface, width, height, linesize,
+                        qemu_default_pixelformat(32), 0);
+     return surface;
+diff -ruN qemu-0.15.1/cpu-defs.h ../../qemu/cpu-defs.h
+--- qemu-0.15.1/cpu-defs.h	2011-10-12 22:11:43
++++ ../../qemu/cpu-defs.h	2026-12-26 19:52:08
+@@ -167,6 +167,7 @@
+     uint32_t halted; /* Nonzero if the CPU is in suspend state */       \
+     uint32_t interrupt_request;                                         \
+     volatile sig_atomic_t exit_request;                                 \
++    int32_t nsp_budget; /* backward jumps left until the next poll */   \
+     CPU_COMMON_TLB                                                      \
+     struct TranslationBlock *tb_jmp_cache[TB_JMP_CACHE_SIZE];           \
+     /* buffer for temporaries in the code generator */                  \
+diff -ruN qemu-0.15.1/cpu-exec.c ../../qemu/cpu-exec.c
+--- qemu-0.15.1/cpu-exec.c	2011-10-12 22:11:43
++++ ../../qemu/cpu-exec.c	2026-12-29 12:17:43
+@@ -121,6 +121,11 @@
+  not_found:
+    /* if no translated code available, then translate it now */
+     tb = tb_gen_code(env, pc, cs_base, flags, 0);
++#ifdef CONFIG_NSPIRE
++    /* Translating takes as long as many jumps: without this, running new code
++     * could keep the keypad unread for longer than a quick tap lasts. */
++    env->nsp_budget -= NSP_TRANSLATE_COST;
++#endif
+ 
+  found:
+     /* Move the last found TB to the head of the list */
+@@ -259,6 +264,13 @@
+ 
+             next_tb = 0; /* force lookup of first TB */
+             for(;;) {
++#ifdef CONFIG_NSPIRE
++                /* There are no signals here: look at the clock instead.  */
++                if (unlikely(--env->nsp_budget < 0)) {
++                    env->nsp_budget = NSP_POLL_INTERVAL;
++                    nsp_poll();
++                }
++#endif
+                 interrupt_request = env->interrupt_request;
+                 if (unlikely(interrupt_request)) {
+                     if (unlikely(env->singlestep_enabled & SSTEP_NOIRQ)) {
+diff -ruN qemu-0.15.1/cpus.c ../../qemu/cpus.c
+--- qemu-0.15.1/cpus.c	2011-10-12 22:11:43
++++ ../../qemu/cpus.c	2026-12-26 19:53:16
+@@ -34,7 +34,7 @@
+ #include "qemu-thread.h"
+ #include "cpus.h"
+ 
+-#ifndef _WIN32
++#if !defined(_WIN32) && !defined(CONFIG_NSPIRE)
+ #include "compatfd.h"
+ #endif
+ 
+@@ -281,7 +281,14 @@
+ }
+ #endif /* !CONFIG_LINUX */
+ 
+-#ifndef _WIN32
++#if defined(CONFIG_NSPIRE)
++/* One thread, no signals, nothing to wake up. */
++static void qemu_event_increment(void) {}
++static int qemu_event_init(void) { return 0; }
++static int qemu_signal_init(void) { return 0; }
++static void qemu_kvm_init_cpu_signals(CPUState *env) { abort(); }
++static void qemu_tcg_init_cpu_signals(void) {}
++#elif !defined(_WIN32)
+ static int io_thread_fd = -1;
+ 
+ static void qemu_event_increment(void)
+@@ -598,7 +605,7 @@
+ 
+ void qemu_cpu_kick_self(void)
+ {
+-#ifndef _WIN32
++#if !defined(_WIN32) && !defined(CONFIG_NSPIRE)
+     assert(cpu_single_env);
+ 
+     raise(SIG_IPI);
+diff -ruN qemu-0.15.1/exec-all.h ../../qemu/exec-all.h
+--- qemu-0.15.1/exec-all.h	2011-10-12 22:11:43
++++ ../../qemu/exec-all.h	2026-12-26 19:52:08
+@@ -104,17 +104,31 @@
+                   int mmu_idx, target_ulong size);
+ #endif
+ 
++#ifdef CONFIG_NSPIRE
++#define CODE_GEN_ALIGN           32
++#else
+ #define CODE_GEN_ALIGN           16 /* must be >= of the size of a icache line */
++#endif
+ 
++#ifdef CONFIG_NSPIRE
++#define CODE_GEN_PHYS_HASH_BITS     13
++#else
+ #define CODE_GEN_PHYS_HASH_BITS     15
++#endif
+ #define CODE_GEN_PHYS_HASH_SIZE     (1 << CODE_GEN_PHYS_HASH_BITS)
+ 
++#ifdef CONFIG_NSPIRE
++#define MIN_CODE_GEN_BUFFER_SIZE     (512 * 1024)
++#else
+ #define MIN_CODE_GEN_BUFFER_SIZE     (1024 * 1024)
++#endif
+ 
+ /* estimated block size for TB allocation */
+ /* XXX: use a per code average code fragment size and modulate it
+    according to the host CPU */
+-#if defined(CONFIG_SOFTMMU)
++#if defined(CONFIG_NSPIRE)
++#define CODE_GEN_AVG_BLOCK_SIZE 256
++#elif defined(CONFIG_SOFTMMU)
+ #define CODE_GEN_AVG_BLOCK_SIZE 128
+ #else
+ #define CODE_GEN_AVG_BLOCK_SIZE 64
+@@ -213,7 +227,9 @@
+         (*(uint32_t *)jmp_addr & ~0xffffff)
+         | (((addr - (jmp_addr + 8)) >> 2) & 0xffffff);
+ 
+-#if QEMU_GNUC_PREREQ(4, 1)
++#if defined(CONFIG_NSPIRE)
++    nsp_flush_icache(jmp_addr, jmp_addr + 4);
++#elif QEMU_GNUC_PREREQ(4, 1)
+     __builtin___clear_cache((char *) jmp_addr, (char *) jmp_addr + 4);
+ #else
+     /* flush icache */
+diff -ruN qemu-0.15.1/exec.c ../../qemu/exec.c
+--- qemu-0.15.1/exec.c	2011-10-12 22:11:43
++++ ../../qemu/exec.c	2026-12-26 19:52:08
+@@ -231,6 +231,11 @@
+                    PAGE_EXECUTE_READWRITE, &old_protect);
+     
+ }
++#elif defined(CONFIG_NSPIRE)
++static void map_exec(void *addr, long size)
++{
++    /* all RAM is executable */
++}
+ #else
+ static void map_exec(void *addr, long size)
+ {
+@@ -260,6 +265,8 @@
+         GetSystemInfo(&system_info);
+         qemu_real_host_page_size = system_info.dwPageSize;
+     }
++#elif defined(CONFIG_NSPIRE)
++    qemu_real_host_page_size = 4096;
+ #else
+     qemu_real_host_page_size = getpagesize();
+ #endif
+@@ -550,7 +557,7 @@
+         }
+     }
+ #else
+-    code_gen_buffer = qemu_malloc(code_gen_buffer_size);
++    code_gen_buffer = qemu_memalign(4096, code_gen_buffer_size);
+     map_exec(code_gen_buffer, code_gen_buffer_size);
+ #endif
+ #endif /* !USE_STATIC_CODE_GEN_BUFFER */
+@@ -2957,6 +2964,10 @@
+                 xen_ram_alloc(new_block->offset, size);
+             } else {
+                 new_block->host = qemu_vmalloc(size);
++#ifdef CONFIG_NSPIRE
++                /* not fresh from an mmap: may hold old data */
++                memset(new_block->host, 0, size);
++#endif
+             }
+ #endif
+             qemu_madvise(new_block->host, size, QEMU_MADV_MERGEABLE);
+@@ -3033,7 +3044,7 @@
+ 
+ }
+ 
+-#ifndef _WIN32
++#if !defined(_WIN32) && !defined(CONFIG_NSPIRE)
+ void qemu_ram_remap(ram_addr_t addr, ram_addr_t length)
+ {
+     RAMBlock *block;
+diff -ruN qemu-0.15.1/hw/ps2.c ../../qemu/hw/ps2.c
+--- qemu-0.15.1/hw/ps2.c	2011-10-12 22:11:43
++++ ../../qemu/hw/ps2.c	2026-12-29 00:29:25
+@@ -25,6 +25,8 @@
+ #include "ps2.h"
+ #include "console.h"
+ 
++int nsp_guest_mouse;    /* the PC has switched its mouse on since the last reset */
++
+ /* debug PC keyboard */
+ //#define DEBUG_KBD
+ 
+@@ -440,6 +442,7 @@
+             break;
+         case AUX_ENABLE_DEV:
+             s->mouse_status |= MOUSE_STATUS_ENABLED;
++            nsp_guest_mouse = 1;
+             ps2_queue(&s->common, AUX_ACK);
+             break;
+         case AUX_DISABLE_DEV:
+@@ -528,6 +531,8 @@
+ static void ps2_mouse_reset(void *opaque)
+ {
+     PS2MouseState *s = (PS2MouseState *) opaque;
++
++    nsp_guest_mouse = 0;
+ 
+     ps2_common_reset(&s->common);
+     s->mouse_status = 0;
+diff -ruN qemu-0.15.1/hw/usb.h ../../qemu/hw/usb.h
+--- qemu-0.15.1/hw/usb.h	2011-10-12 22:11:43
++++ ../../qemu/hw/usb.h	2026-12-26 19:53:16
+@@ -1,3 +1,5 @@
++#ifndef QEMU_HW_USB_H
++#define QEMU_HW_USB_H
+ /*
+  * QEMU USB API
+  *
+@@ -380,3 +382,5 @@
+ {
+     return DO_UPCAST(USBBus, qbus, d->qdev.parent_bus);
+ }
++
++#endif
+diff -ruN qemu-0.15.1/hw/vga.c ../../qemu/hw/vga.c
+--- qemu-0.15.1/hw/vga.c	2011-10-12 22:11:43
++++ ../../qemu/hw/vga.c	2026-12-26 20:04:08
+@@ -1832,6 +1832,147 @@
+     memset(s->invalidated_y_table, 0, ((height + 31) >> 5) * 4);
+ }
+ 
++#ifdef CONFIG_NSPIRE
++/* Like vga_draw_graphic(), but hands RGB565 scan lines to the scaler instead
++ * of keeping a frame buffer. Low resolution modes are not doubled, and lines
++ * that would lie outside video memory are drawn black. */
++static void nsp_draw_graphic(VGACommonState *s, int full_update)
++{
++    int width, height, bits, bwidth, multi_scan, runs, shift_control, double_scan;
++    int y, y1 = 0, line = 0, update, mask, v;
++    uint32_t addr1, addr;
++    ram_addr_t page0, page1, p, page_min = -1, page_max = 0;
++    vga_draw_line_func *draw;
++
++    s->rgb_to_pixel = rgb_to_pixel_dup_table[2];
++    full_update |= update_basic_params(s);
++    if (!full_update) {
++        vga_sync_dirty_bitmap(s);
++    }
++    s->get_resolution(s, &width, &height);
++
++    shift_control = (s->gr[0x05] >> 5) & 3;
++    double_scan = s->cr[0x09] >> 7;
++    if (shift_control != 1) {
++        multi_scan = (((s->cr[0x09] & 0x1f) + 1) << double_scan) - 1;
++    } else {
++        multi_scan = double_scan;
++    }
++    if (shift_control != s->shift_control || double_scan != s->double_scan) {
++        full_update = 1;
++        s->shift_control = shift_control;
++        s->double_scan = double_scan;
++    }
++
++    if (shift_control == 0) {
++        full_update |= update_palette16(s);
++        v = VGA_DRAW_LINE4;
++        bits = 4;
++    } else if (shift_control == 1) {
++        full_update |= update_palette16(s);
++        v = VGA_DRAW_LINE2;
++        bits = 4;
++    } else {
++        bits = s->get_bpp(s);
++        switch (bits) {
++        case 0:
++            /* mode 13h and friends: one byte per two dots */
++            width /= 2;
++            /* fall through */
++        case 8:
++            full_update |= update_palette256(s);
++            v = VGA_DRAW_LINE8;
++            bits = 8;
++            break;
++        case 15:
++            v = VGA_DRAW_LINE15;
++            bits = 16;
++            break;
++        case 16:
++            v = VGA_DRAW_LINE16;
++            break;
++        case 24:
++            v = VGA_DRAW_LINE24;
++            break;
++        default:
++            v = VGA_DRAW_LINE32;
++            bits = 32;
++            break;
++        }
++    }
++    draw = vga_draw_line_table[v * NB_DEPTHS + 2];
++
++    width = MIN(width, NSP_MAX_SRC_W);
++    runs = multi_scan + 1;
++    if (width <= 0 || height <= 0) {
++        return;
++    }
++    if (s->line_offset != s->last_line_offset || width != s->last_width ||
++        height != s->last_height || bits != s->last_depth) {
++        s->last_scr_width = width;
++        s->last_scr_height = height;
++        s->last_width = width;
++        s->last_height = height;
++        s->last_line_offset = s->line_offset;
++        s->last_depth = bits;
++        full_update = 1;
++    }
++    if (full_update) {
++        nsp_gfx_begin(width, (height + runs - 1) / runs);
++    }
++
++    addr1 = s->start_addr * 4;
++    bwidth = (width * bits + 7) / 8;
++    for (y = 0; y < height; y++) {
++        if (y % runs == 0) {
++            addr = addr1;
++            if (!(s->cr[0x17] & 1)) {
++                int shift = 14 + ((s->cr[0x17] >> 6) & 1);
++                addr = (addr & ~(1 << shift)) | ((y1 & 1) << shift);
++            }
++            if (!(s->cr[0x17] & 2)) {
++                addr = (addr & ~0x8000) | ((y1 & 2) << 14);
++            }
++            if (addr > s->vram_size || bwidth + 64 > s->vram_size - addr) {
++                if (full_update) {
++                    memset(nsp_linebuf, 0, width * 2);
++                    nsp_gfx_line(line, nsp_linebuf);
++                }
++            } else {
++                page0 = s->vram_offset + (addr & TARGET_PAGE_MASK);
++                page1 = s->vram_offset + ((addr + bwidth - 1) & TARGET_PAGE_MASK);
++                update = full_update;
++                for (p = page0; !update && p <= page1; p += TARGET_PAGE_SIZE) {
++                    update = cpu_physical_memory_get_dirty(p, VGA_DIRTY_FLAG);
++                }
++                if (update) {
++                    page_min = MIN(page_min, page0);
++                    page_max = MAX(page_max, page1);
++                    draw(s, (uint8_t *)nsp_linebuf, s->vram_ptr + addr, width);
++                    nsp_gfx_line(line, nsp_linebuf);
++                }
++            }
++            line++;
++        }
++        if (y % runs == multi_scan) {
++            mask = (s->cr[0x17] & 3) ^ 3;
++            if ((y1 & mask) == mask) {
++                addr1 += s->line_offset;
++            }
++            y1++;
++        }
++        /* line compare acts on the displayed lines */
++        if (y == s->line_compare) {
++            addr1 = 0;
++        }
++    }
++    if (page_max >= page_min) {
++        cpu_physical_memory_reset_dirty(page_min, page_max + TARGET_PAGE_SIZE,
++                                        VGA_DIRTY_FLAG);
++    }
++}
++#endif
++
+ static void vga_draw_blank(VGACommonState *s, int full_update)
+ {
+     int i, w, val;
+@@ -1977,8 +2118,13 @@
+ 
+ #define TEXTMODE_X(x)	((x) % width)
+ #define TEXTMODE_Y(x)	((x) / width)
++#ifdef CONFIG_NSPIRE
++/* character and VGA attribute; the top attribute bit may mean "blink" */
++#define VMEM2CHTYPE(v)	((v) & ((s->ar[0x10] & 0x08) ? 0x7fff : 0xffff))
++#else
+ #define VMEM2CHTYPE(v)	((v & 0xff0007ff) | \
+         ((v & 0x00000800) << 10) | ((v & 0x00007000) >> 1))
++#endif
+ /* relay text rendering to the display driver
+  * instead of doing a full vga_update_display() */
+ static void vga_update_text(void *opaque, console_ch_t *chardata)
+@@ -2005,6 +2151,26 @@
+         full_update = 1;
+     }
+ 
++#ifdef CONFIG_NSPIRE
++    nsp_screen_is_text(graphic_mode == GMODE_TEXT);
++    if (graphic_mode == GMODE_GRAPH) {
++        nsp_draw_graphic(s, full_update);
++        return;
++    }
++    if (graphic_mode == GMODE_BLANK) {
++        if (full_update) {
++            nsp_gfx_blank();
++        }
++        return;
++    }
++    s->rgb_to_pixel = rgb_to_pixel_dup_table[2];
++    if (update_palette16(s)) {
++        full_update = 1;
++    }
++    for (i = 0; i < 16; i++) {
++        nsp_text_pal[i] = s->last_palette[i];
++    }
++#endif
+     switch (graphic_mode) {
+     case GMODE_TEXT:
+         /* TODO: update palette */
+diff -ruN qemu-0.15.1/hw/vga_int.h ../../qemu/hw/vga_int.h
+--- qemu-0.15.1/hw/vga_int.h	2011-10-12 22:11:43
++++ ../../qemu/hw/vga_int.h	2026-12-26 20:04:08
+@@ -225,7 +225,11 @@
+ extern const uint8_t sr_mask[8];
+ extern const uint8_t gr_mask[16];
+ 
++#ifdef CONFIG_NSPIRE
++#define VGA_RAM_SIZE (1024 * 1024)
++#else
+ #define VGA_RAM_SIZE (8192 * 1024)
++#endif
+ #define VGABIOS_FILENAME "vgabios.bin"
+ #define VGABIOS_CIRRUS_FILENAME "vgabios-cirrus.bin"
+ 
+diff -ruN qemu-0.15.1/ioport.c ../../qemu/ioport.c
+--- qemu-0.15.1/ioport.c	2011-10-12 22:11:43
++++ ../../qemu/ioport.c	2026-12-26 20:08:11
+@@ -46,12 +46,33 @@
+ #  define LOG_IOPORT(...) do { } while (0)
+ #endif
+ 
+-/* XXX: use a two level table to limit memory usage */
++/* Two level table: a flat one would take 1.8 MB on a 32-bit host. */
++#define IOPAGE_BITS 5
++#define IOPAGE_SIZE (1 << IOPAGE_BITS)
++typedef struct IOPortPage {
++    void *opaque[IOPAGE_SIZE];
++    IOPortReadFunc *read[3][IOPAGE_SIZE];
++    IOPortWriteFunc *write[3][IOPAGE_SIZE];
++} IOPortPage;
+ 
+-static void *ioport_opaque[MAX_IOPORTS];
+-static IOPortReadFunc *ioport_read_table[3][MAX_IOPORTS];
+-static IOPortWriteFunc *ioport_write_table[3][MAX_IOPORTS];
++static IOPortPage *ioport_pages[MAX_IOPORTS >> IOPAGE_BITS];
++static IOPortPage ioport_no_page;       /* always empty */
+ 
++static inline IOPortPage *ioport_page(uint32_t address)
++{
++    IOPortPage *p = ioport_pages[(address & IOPORTS_MASK) >> IOPAGE_BITS];
++    return p ? p : &ioport_no_page;
++}
++
++static IOPortPage *ioport_page_alloc(uint32_t address)
++{
++    IOPortPage **p = &ioport_pages[(address & IOPORTS_MASK) >> IOPAGE_BITS];
++    if (!*p) {
++        *p = qemu_mallocz(sizeof(IOPortPage));
++    }
++    return *p;
++}
++
+ static IOPortReadFunc default_ioport_readb, default_ioport_readw, default_ioport_readl;
+ static IOPortWriteFunc default_ioport_writeb, default_ioport_writew, default_ioport_writel;
+ 
+@@ -62,10 +83,12 @@
+         default_ioport_readw,
+         default_ioport_readl
+     };
+-    IOPortReadFunc *func = ioport_read_table[index][address];
++    IOPortPage *p = ioport_page(address);
++    int n = address & (IOPAGE_SIZE - 1);
++    IOPortReadFunc *func = p->read[index][n];
+     if (!func)
+         func = default_func[index];
+-    return func(ioport_opaque[address], address);
++    return func(p->opaque[n], address);
+ }
+ 
+ static void ioport_write(int index, uint32_t address, uint32_t data)
+@@ -75,10 +98,12 @@
+         default_ioport_writew,
+         default_ioport_writel
+     };
+-    IOPortWriteFunc *func = ioport_write_table[index][address];
++    IOPortPage *p = ioport_page(address);
++    int n = address & (IOPAGE_SIZE - 1);
++    IOPortWriteFunc *func = p->write[index][n];
+     if (!func)
+         func = default_func[index];
+-    func(ioport_opaque[address], address, data);
++    func(p->opaque[n], address, data);
+ }
+ 
+ static uint32_t default_ioport_readb(void *opaque, uint32_t address)
+@@ -147,11 +172,14 @@
+         return -1;
+     }
+     for(i = start; i < start + length; i += size) {
+-        ioport_read_table[bsize][i] = func;
+-        if (ioport_opaque[i] != NULL && ioport_opaque[i] != opaque)
++        IOPortPage *p = ioport_page_alloc(i);
++        int n = i & (IOPAGE_SIZE - 1);
++
++        p->read[bsize][n] = func;
++        if (p->opaque[n] != NULL && p->opaque[n] != opaque)
+             hw_error("register_ioport_read: invalid opaque for address 0x%x",
+                      i);
+-        ioport_opaque[i] = opaque;
++        p->opaque[n] = opaque;
+     }
+     return 0;
+ }
+@@ -167,11 +195,14 @@
+         return -1;
+     }
+     for(i = start; i < start + length; i += size) {
+-        ioport_write_table[bsize][i] = func;
+-        if (ioport_opaque[i] != NULL && ioport_opaque[i] != opaque)
++        IOPortPage *p = ioport_page_alloc(i);
++        int n = i & (IOPAGE_SIZE - 1);
++
++        p->write[bsize][n] = func;
++        if (p->opaque[n] != NULL && p->opaque[n] != opaque)
+             hw_error("register_ioport_write: invalid opaque for address 0x%x",
+                      i);
+-        ioport_opaque[i] = opaque;
++        p->opaque[n] = opaque;
+     }
+     return 0;
+ }
+@@ -245,23 +276,28 @@
+     int i;
+ 
+     for(i = start; i < start + length; i++) {
+-        ioport_read_table[0][i] = NULL;
+-        ioport_read_table[1][i] = NULL;
+-        ioport_read_table[2][i] = NULL;
++        IOPortPage *p = ioport_page(i);
++        int k, n = i & (IOPAGE_SIZE - 1);
+ 
+-        ioport_write_table[0][i] = NULL;
+-        ioport_write_table[1][i] = NULL;
+-        ioport_write_table[2][i] = NULL;
+-
+-        ioport_opaque[i] = NULL;
++        if (p == &ioport_no_page) {
++            continue;
++        }
++        for (k = 0; k < 3; k++) {
++            p->read[k][n] = NULL;
++            p->write[k][n] = NULL;
++        }
++        p->opaque[n] = NULL;
+     }
+ }
+ 
+ bool isa_is_ioport_assigned(pio_addr_t start)
+ {
+-    return (ioport_read_table[0][start] || ioport_write_table[0][start] ||
+-	    ioport_read_table[1][start] || ioport_write_table[1][start] ||
+-	    ioport_read_table[2][start] || ioport_write_table[2][start]);
++    IOPortPage *p = ioport_page(start);
++    int n = start & (IOPAGE_SIZE - 1);
++
++    return (p->read[0][n] || p->write[0][n] ||
++            p->read[1][n] || p->write[1][n] ||
++            p->read[2][n] || p->write[2][n]);
+ }
+ 
+ /***********************************************************/
+diff -ruN qemu-0.15.1/module.c ../../qemu/module.c
+--- qemu-0.15.1/module.c	2011-10-12 22:11:43
++++ ../../qemu/module.c	2026-12-26 20:22:59
+@@ -54,12 +54,27 @@
+     return l;
+ }
+ 
++#ifdef CONFIG_NSPIRE
++static bool module_pool_full;
++#endif
++
+ void register_module_init(void (*fn)(void), module_init_type type)
+ {
+     ModuleEntry *e;
+     ModuleTypeList *l;
++#ifdef CONFIG_NSPIRE
++    /* Runs from constructors, before memory and screen are set up. */
++    static ModuleEntry pool[96];
++    static unsigned used;
+ 
++    if (used == ARRAY_SIZE(pool)) {
++        return;     /* reported by module_call_init() */
++    }
++    e = &pool[used++];
++    module_pool_full = used == ARRAY_SIZE(pool);
++#else
+     e = qemu_mallocz(sizeof(*e));
++#endif
+     e->init = fn;
+ 
+     l = find_type(type);
+@@ -72,6 +87,9 @@
+     ModuleTypeList *l;
+     ModuleEntry *e;
+ 
++#ifdef CONFIG_NSPIRE
++    assert(!module_pool_full);
++#endif
+     l = find_type(type);
+ 
+     QTAILQ_FOREACH(e, l, node) {
+diff -ruN qemu-0.15.1/osdep.c ../../qemu/osdep.c
+--- qemu-0.15.1/osdep.c	2011-10-12 22:11:43
++++ ../../qemu/osdep.c	2026-12-26 19:53:16
+@@ -64,7 +64,7 @@
+ #endif
+ }
+ 
+-
++#ifndef CONFIG_NSPIRE
+ /*
+  * Opens a file with FD_CLOEXEC set
+  */
+@@ -166,3 +166,4 @@
+ 
+     return ret;
+ }
++#endif /* !CONFIG_NSPIRE */
+diff -ruN qemu-0.15.1/qemu-char.c ../../qemu/qemu-char.c
+--- qemu-0.15.1/qemu-char.c	2011-10-12 22:11:43
++++ ../../qemu/qemu-char.c	2026-12-26 19:53:16
+@@ -497,6 +497,38 @@
+ }
+ 
+ 
++#ifdef CONFIG_NSPIRE
++/* Output to a file, e.g. "-serial file:log.txt.tns" */
++static int nsp_file_chr_write(CharDriverState *chr, const uint8_t *buf, int len)
++{
++    NspFile *f = chr->opaque;
++    int r = nsp_pwrite(f, buf, len, nsp_fsize(f));
++    return r < 0 ? -1 : r;
++}
++
++static void nsp_file_chr_close(CharDriverState *chr)
++{
++    nsp_fclose(chr->opaque);
++}
++
++static int qemu_chr_open_file_out(QemuOpts *opts, CharDriverState **_chr)
++{
++    CharDriverState *chr;
++    const char *path = qemu_opt_get(opts, "path");
++    NspFile *f = path ? nsp_fcreate(path) : NULL;
++
++    if (!f) {
++        return -EACCES;
++    }
++    chr = qemu_mallocz(sizeof(CharDriverState));
++    chr->opaque = f;
++    chr->chr_write = nsp_file_chr_write;
++    chr->chr_close = nsp_file_chr_close;
++    qemu_chr_generic_open(chr);
++    *_chr = chr;
++    return 0;
++}
++#else /* !CONFIG_NSPIRE */
+ #ifdef _WIN32
+ int send_all(int fd, const void *buf, int len1)
+ {
+@@ -2323,6 +2355,7 @@
+     return ret;
+ }
+ 
++#endif /* !CONFIG_NSPIRE */
+ /***********************************************************/
+ /* Memory chardev */
+ typedef struct {
+@@ -2516,11 +2549,15 @@
+     int (*open)(QemuOpts *opts, CharDriverState **chr);
+ } backend_table[] = {
+     { .name = "null",      .open = qemu_chr_open_null },
++#ifndef CONFIG_NSPIRE
+     { .name = "socket",    .open = qemu_chr_open_socket },
+     { .name = "udp",       .open = qemu_chr_open_udp },
+     { .name = "msmouse",   .open = qemu_chr_open_msmouse },
++#endif
+     { .name = "vc",        .open = text_console_init },
+-#ifdef _WIN32
++#if defined(CONFIG_NSPIRE)
++    { .name = "file",      .open = qemu_chr_open_file_out },
++#elif defined(_WIN32)
+     { .name = "file",      .open = qemu_chr_open_win_file_out },
+     { .name = "pipe",      .open = qemu_chr_open_win_pipe },
+     { .name = "console",   .open = qemu_chr_open_win_con },
+diff -ruN qemu-0.15.1/qemu-timer.c ../../qemu/qemu-timer.c
+--- qemu-0.15.1/qemu-timer.c	2011-10-12 22:11:43
++++ ../../qemu/qemu-timer.c	2026-12-26 20:04:08
+@@ -207,8 +207,14 @@
+ /* TODO: MIN_TIMER_REARM_NS should be optimized */
+ #define MIN_TIMER_REARM_NS 250000
+ 
+-#ifdef _WIN32
++#ifdef CONFIG_NSPIRE
+ 
++static int nsp_start_timer(struct qemu_alarm_timer *t);
++static void nsp_stop_timer(struct qemu_alarm_timer *t);
++static void nsp_rearm_timer(struct qemu_alarm_timer *t);
++
++#elif defined(_WIN32)
++
+ static int mm_start_timer(struct qemu_alarm_timer *t);
+ static void mm_stop_timer(struct qemu_alarm_timer *t);
+ static void mm_rearm_timer(struct qemu_alarm_timer *t);
+@@ -289,7 +295,9 @@
+ }
+ 
+ static struct qemu_alarm_timer alarm_timers[] = {
+-#ifndef _WIN32
++#if defined(CONFIG_NSPIRE)
++    {"nspire", nsp_start_timer, nsp_stop_timer, nsp_rearm_timer},
++#elif !defined(_WIN32)
+ #ifdef __linux__
+     {"dynticks", dynticks_start_timer,
+      dynticks_stop_timer, dynticks_rearm_timer},
+@@ -829,6 +837,47 @@
+     return delta;
+ }
+ 
++#ifdef CONFIG_NSPIRE
++
++/* The "alarm" is a time that nsp_poll() compares the clock against. */
++static int64_t nsp_alarm_at = INT64_MAX;
++
++int64_t nsp_deadline(void)
++{
++    return nsp_alarm_at;
++}
++
++void nsp_poll(void)
++{
++    nsp_ui_sample();
++    if (nsp_clock_ns() >= nsp_alarm_at) {
++        nsp_alarm_at = INT64_MAX;
++        host_alarm_handler(0);
++    }
++}
++
++static int nsp_start_timer(struct qemu_alarm_timer *t)
++{
++    nsp_alarm_at = 0;
++    return 0;
++}
++
++static void nsp_stop_timer(struct qemu_alarm_timer *t)
++{
++    nsp_alarm_at = INT64_MAX;
++}
++
++static void nsp_rearm_timer(struct qemu_alarm_timer *t)
++{
++    int64_t delta = qemu_next_alarm_deadline();
++
++    if (delta < MIN_TIMER_REARM_NS) {
++        delta = MIN_TIMER_REARM_NS;
++    }
++    nsp_alarm_at = nsp_clock_ns() + delta;
++}
++
++#else /* !CONFIG_NSPIRE */
+ #if defined(__linux__)
+ 
+ #include "compatfd.h"
+@@ -1133,6 +1182,8 @@
+ }
+ 
+ #endif /* _WIN32 */
++
++#endif /* !CONFIG_NSPIRE */
+ 
+ static void alarm_timer_on_change_state_rearm(void *opaque, int running, int reason)
+ {
+diff -ruN qemu-0.15.1/qemu-timer.h ../../qemu/qemu-timer.h
+--- qemu-0.15.1/qemu-timer.h	2011-10-12 22:11:43
++++ ../../qemu/qemu-timer.h	2026-12-26 19:52:08
+@@ -117,6 +117,9 @@
+ 
+ static inline int64_t get_clock(void)
+ {
++#if defined(CONFIG_NSPIRE)
++    return nsp_clock_ns();
++#endif
+ #if defined(__linux__) || (defined(__FreeBSD__) && __FreeBSD_version >= 500000) \
+     || defined(__DragonFly__) || defined(__FreeBSD_kernel__)
+     if (use_rt_clock) {
+@@ -160,7 +163,18 @@
+ /*******************************************/
+ /* host CPU ticks (if available) */
+ 
+-#if defined(_ARCH_PPC)
++#if defined(CONFIG_NSPIRE)
++
++/* The guest sees a 100 MHz time stamp counter that never stands still. */
++static inline int64_t cpu_get_real_ticks(void)
++{
++    static int64_t last;
++    int64_t t = nsp_clock_ns() / 10;
++    last = t > last ? t : last + 1;
++    return last;
++}
++
++#elif defined(_ARCH_PPC)
+ 
+ static inline int64_t cpu_get_real_ticks(void)
+ {
+diff -ruN qemu-0.15.1/readline.c ../../qemu/readline.c
+--- qemu-0.15.1/readline.c	2011-10-12 22:11:43
++++ ../../qemu/readline.c	2026-12-26 20:04:46
+@@ -248,7 +248,7 @@
+     if (idx == READLINE_MAX_CMDS) {
+ 	/* Need to get one free slot */
+ 	free(rs->history[0]);
+-	memcpy(rs->history, &rs->history[1],
++	memmove(rs->history, &rs->history[1],
+ 	       (READLINE_MAX_CMDS - 1) * sizeof(char *));
+ 	rs->history[READLINE_MAX_CMDS - 1] = NULL;
+ 	idx = READLINE_MAX_CMDS - 1;
+diff -ruN qemu-0.15.1/savevm.c ../../qemu/savevm.c
+--- qemu-0.15.1/savevm.c	2011-10-12 22:11:43
++++ ../../qemu/savevm.c	2026-12-26 19:53:16
+@@ -92,6 +92,7 @@
+ #define ARP_PTYPE_IP 0x0800
+ #define ARP_OP_REQUEST_REV 0x3
+ 
++#ifndef CONFIG_NSPIRE
+ static int announce_self_create(uint8_t *buf,
+ 				uint8_t *mac_addr)
+ {
+@@ -152,6 +153,7 @@
+ 	qemu_announce_self_once(&timer);
+ }
+ 
++#endif /* !CONFIG_NSPIRE */
+ /***********************************************************/
+ /* savevm/loadvm support */
+ 
+@@ -176,6 +178,7 @@
+     int has_error;
+ };
+ 
++#ifndef CONFIG_NSPIRE
+ typedef struct QEMUFileStdio
+ {
+     FILE *stdio_file;
+@@ -377,6 +380,7 @@
+     return NULL;
+ }
+ 
++#endif /* !CONFIG_NSPIRE */
+ static int block_put_buffer(void *opaque, const uint8_t *buf,
+                            int64_t pos, int size)
+ {
+diff -ruN qemu-0.15.1/target-i386/op_helper.c ../../qemu/target-i386/op_helper.c
+--- qemu-0.15.1/target-i386/op_helper.c	2011-10-12 22:11:43
++++ ../../qemu/target-i386/op_helper.c	2026-12-26 20:13:38
+@@ -1856,7 +1856,7 @@
+ 
+ void helper_daa(void)
+ {
+-    int al, af, cf;
++    int al, al1, af, cf;
+     int eflags;
+ 
+     eflags = helper_cc_compute_all(CC_OP);
+@@ -1865,11 +1865,13 @@
+     al = EAX & 0xff;
+ 
+     eflags = 0;
++    al1 = al;
+     if (((al & 0x0f) > 9 ) || af) {
+         al = (al + 6) & 0xff;
+         eflags |= CC_A;
+     }
+-    if ((al > 0x9f) || cf) {
++    /* the original value decides: adding 6 may have wrapped */
++    if ((al1 > 0x99) || cf) {
+         al = (al + 0x60) & 0xff;
+         eflags |= CC_C;
+     }
+@@ -3623,14 +3625,28 @@
+ int32_t helper_fistl_ST0(void)
+ {
+     int32_t val;
++    int old = get_float_exception_flags(&env->fp_status);
++
++    set_float_exception_flags(0, &env->fp_status);
+     val = floatx80_to_int32(ST0, &env->fp_status);
++    if (get_float_exception_flags(&env->fp_status) & float_flag_invalid) {
++        val = INT32_MIN;      /* the x87 "integer indefinite" */
++    }
++    float_raise(old, &env->fp_status);
+     return val;
+ }
+ 
+ int64_t helper_fistll_ST0(void)
+ {
+     int64_t val;
++    int old = get_float_exception_flags(&env->fp_status);
++
++    set_float_exception_flags(0, &env->fp_status);
+     val = floatx80_to_int64(ST0, &env->fp_status);
++    if (get_float_exception_flags(&env->fp_status) & float_flag_invalid) {
++        val = INT64_MIN;      /* the x87 "integer indefinite" */
++    }
++    float_raise(old, &env->fp_status);
+     return val;
+ }
+ 
+@@ -3646,14 +3662,28 @@
+ int32_t helper_fisttl_ST0(void)
+ {
+     int32_t val;
++    int old = get_float_exception_flags(&env->fp_status);
++
++    set_float_exception_flags(0, &env->fp_status);
+     val = floatx80_to_int32_round_to_zero(ST0, &env->fp_status);
++    if (get_float_exception_flags(&env->fp_status) & float_flag_invalid) {
++        val = INT32_MIN;      /* the x87 "integer indefinite" */
++    }
++    float_raise(old, &env->fp_status);
+     return val;
+ }
+ 
+ int64_t helper_fisttll_ST0(void)
+ {
+     int64_t val;
++    int old = get_float_exception_flags(&env->fp_status);
++
++    set_float_exception_flags(0, &env->fp_status);
+     val = floatx80_to_int64_round_to_zero(ST0, &env->fp_status);
++    if (get_float_exception_flags(&env->fp_status) & float_flag_invalid) {
++        val = INT64_MIN;      /* the x87 "integer indefinite" */
++    }
++    float_raise(old, &env->fp_status);
+     return val;
+ }
+ 
+diff -ruN qemu-0.15.1/target-i386/translate.c ../../qemu/target-i386/translate.c
+--- qemu-0.15.1/target-i386/translate.c	2011-10-12 22:11:43
++++ ../../qemu/target-i386/translate.c	2026-12-26 19:52:08
+@@ -2270,6 +2270,24 @@
+     /* NOTE: we handle the case where the TB spans two pages here */
+     if ((pc & TARGET_PAGE_MASK) == (tb->pc & TARGET_PAGE_MASK) ||
+         (pc & TARGET_PAGE_MASK) == ((s->pc - 1) & TARGET_PAGE_MASK))  {
++#ifdef CONFIG_NSPIRE
++        if (pc <= tb->pc) {
++            /* Every loop of chained blocks contains a jump like this one.
++               Leave the loop now and then so that timers and keys are seen
++               even if the guest spins with interrupts disabled.  */
++            int l1 = gen_new_label();
++            TCGv_i32 t = tcg_temp_new_i32();
++
++            tcg_gen_ld_i32(t, cpu_env, offsetof(CPUState, nsp_budget));
++            tcg_gen_subi_i32(t, t, 1);
++            tcg_gen_st_i32(t, cpu_env, offsetof(CPUState, nsp_budget));
++            tcg_gen_brcondi_i32(TCG_COND_GE, t, 0, l1);
++            tcg_temp_free_i32(t);
++            gen_jmp_im(eip);
++            tcg_gen_exit_tb(0);
++            gen_set_label(l1);
++        }
++#endif
+         /* jump to same page: we can use a direct jump */
+         tcg_gen_goto_tb(tb_num);
+         gen_jmp_im(eip);
+diff -ruN qemu-0.15.1/tcg/arm/tcg-target.c ../../qemu/tcg/arm/tcg-target.c
+--- qemu-0.15.1/tcg/arm/tcg-target.c	2011-10-12 22:11:43
++++ ../../qemu/tcg/arm/tcg-target.c	2026-12-26 19:52:08
+@@ -224,7 +224,7 @@
+ 
+ static inline uint32_t rotl(uint32_t val, int n)
+ {
+-  return (val << n) | (val >> (32 - n));
++  return n ? (val << n) | (val >> (32 - n)) : val;
+ }
+ 
+ /* ARM immediates for ALU instructions are made of an unsigned 8-bit
+@@ -414,6 +414,17 @@
+                     (rn << 16) | (rd << 12) | im);
+ }
+ 
++static inline int movi_pieces(uint32_t arg)
++{
++    int n = 0;
++
++    while (arg) {
++        arg &= ~(0xffu << (ctz32(arg) & ~1));
++        n++;
++    }
++    return n ? n : 1;
++}
++
+ static inline void tcg_out_movi32(TCGContext *s,
+                 int cond, int rd, uint32_t arg)
+ {
+@@ -432,18 +443,29 @@
+                       | ((arg >> 12) & 0x000f0000) | ((arg >> 16) & 0xfff));
+         }
+     } else {
+-        int opc = ARITH_MOV;
++        /* Build the value from 8-bit pieces, from zero (mov/orr) or from
++           all-ones (mvn/bic), whichever takes fewer instructions.  */
++        int opc = ARITH_MOV, opc2 = ARITH_ORR;
+         int rn = 0;
+ 
++        if (movi_pieces(~arg) < movi_pieces(arg)) {
++            opc = ARITH_MVN;
++            opc2 = ARITH_BIC;
++            arg = ~arg;
++        }
++        if (arg == 0) {
++            tcg_out_dat_imm(s, cond, opc, rd, 0, 0);
++            return;
++        }
+         do {
+             int i, rot;
+ 
+             i = ctz32(arg) & ~1;
+             rot = ((32 - i) << 7) & 0xf00;
+             tcg_out_dat_imm(s, cond, opc, rd, rn, ((arg >> i) & 0xff) | rot);
+-            arg &= ~(0xff << i);
++            arg &= ~(0xffu << i);
+ 
+-            opc = ARITH_ORR;
++            opc = opc2;
+             rn = rd;
+         } while (arg);
+     }
+@@ -855,19 +877,13 @@
+     if (val - 8 < 0x01fffffd && val - 8 > -0x01fffffd)
+         tcg_out_b(s, cond, val);
+     else {
+-#if 1
+-        tcg_abort();
+-#else
+         if (cond == COND_AL) {
+             tcg_out_ld32_12(s, COND_AL, TCG_REG_PC, TCG_REG_PC, -4);
+-            tcg_out32(s, addr); /* XXX: This is l->u.value, can we use it? */
++            tcg_out32(s, addr);
+         } else {
+-            tcg_out_movi32(s, cond, TCG_REG_R8, val - 8);
+-            tcg_out_dat_reg(s, cond, ARITH_ADD,
+-                            TCG_REG_PC, TCG_REG_PC,
+-                            TCG_REG_R8, SHIFT_IMM_LSL(0));
++            /* only labels are branched to conditionally, and those are near */
++            tcg_abort();
+         }
+-#endif
+     }
+ }
+ 
+@@ -887,20 +903,10 @@
+             tcg_out_bl(s, COND_AL, val);
+         }
+     } else {
+-#if 1
+-        tcg_abort();
+-#else
+-        if (cond == COND_AL) {
+-            tcg_out_dat_imm(s, cond, ARITH_ADD, TCG_REG_R14, TCG_REG_PC, 4);
+-            tcg_out_ld32_12(s, COND_AL, TCG_REG_PC, TCG_REG_PC, -4);
+-            tcg_out32(s, addr); /* XXX: This is l->u.value, can we use it? */
+-        } else {
+-            tcg_out_movi32(s, cond, TCG_REG_R9, addr);
+-            tcg_out_dat_reg(s, cond, ARITH_MOV, TCG_REG_R14, 0,
+-                            TCG_REG_PC, SHIFT_IMM_LSL(0));
+-            tcg_out_bx(s, cond, TCG_REG_R9);
+-        }
+-#endif
++        /* add lr, pc, #4; ldr pc, [pc, #-4]; .word addr */
++        tcg_out_dat_imm(s, COND_AL, ARITH_ADD, TCG_REG_R14, TCG_REG_PC, 4);
++        tcg_out_ld32_12(s, COND_AL, TCG_REG_PC, TCG_REG_PC, -4);
++        tcg_out32(s, addr);
+     }
+ }
+ 
+@@ -1409,6 +1415,37 @@
+ 
+ static uint8_t *tb_ret_addr;
+ 
++/* Compare al:ah with bl:bh and return the condition to test. Equality compares
++ * both halves; orderings use a 64-bit subtract, whose N, V and C flags are
++ * right for LT/GE and LTU/GEU, with the operands swapped for the others.  */
++static int tcg_out_cmp2(TCGContext *s, int cond, int al, int ah, int bl, int bh)
++{
++    int t;
++
++    switch (cond) {
++    case TCG_COND_EQ:
++    case TCG_COND_NE:
++        tcg_out_dat_reg(s, COND_AL, ARITH_CMP, 0, ah, bh, SHIFT_IMM_LSL(0));
++        tcg_out_dat_reg(s, COND_EQ, ARITH_CMP, 0, al, bl, SHIFT_IMM_LSL(0));
++        return cond;
++    case TCG_COND_GT:
++    case TCG_COND_LE:
++    case TCG_COND_GTU:
++    case TCG_COND_LEU:
++        t = al; al = bl; bl = t;
++        t = ah; ah = bh; bh = t;
++        cond = tcg_swap_cond(cond);
++        break;
++    default:
++        break;
++    }
++    tcg_out_dat_reg(s, COND_AL, ARITH_CMP, 0, al, bl, SHIFT_IMM_LSL(0));
++    /* sbcs r8, ah, bh */
++    tcg_out32(s, (COND_AL << 28) | (ARITH_SBC << 21) | (1 << 20) |
++                 (ah << 16) | (TCG_REG_R8 << 12) | bh);
++    return cond;
++}
++
+ static inline void tcg_out_op(TCGContext *s, TCGOpcode opc,
+                 const TCGArg *args, const int *const_args)
+ {
+@@ -1585,7 +1622,7 @@
+                             SHIFT_IMM_ROR((0x20 - args[2]) & 0x1f) :
+                             SHIFT_IMM_LSL(0));
+         } else {
+-            tcg_out_dat_imm(s, COND_AL, ARITH_RSB, TCG_REG_R8, args[1], 0x20);
++            tcg_out_dat_imm(s, COND_AL, ARITH_RSB, TCG_REG_R8, args[2], 0x20);
+             tcg_out_dat_reg(s, COND_AL, ARITH_MOV, args[0], 0, args[1],
+                             SHIFT_REG_ROR(TCG_REG_R8));
+         }
+@@ -1612,11 +1649,8 @@
+          * TCG_COND_LE(U) --> (a0 <= a2 && a1 == a3) || (a1 <= a3 && a1 != a3),
+          * TCG_COND_GT(U) --> (a0 >  a2 && a1 == a3) ||  a1 >  a3,
+          */
+-        tcg_out_dat_reg(s, COND_AL, ARITH_CMP, 0,
+-                        args[1], args[3], SHIFT_IMM_LSL(0));
+-        tcg_out_dat_reg(s, COND_EQ, ARITH_CMP, 0,
+-                        args[0], args[2], SHIFT_IMM_LSL(0));
+-        tcg_out_goto_label(s, tcg_cond_to_arm_cond[args[4]], args[5]);
++        c = tcg_out_cmp2(s, args[4], args[0], args[1], args[2], args[3]);
++        tcg_out_goto_label(s, tcg_cond_to_arm_cond[c], args[5]);
+         break;
+     case INDEX_op_setcond_i32:
+         if (const_args[2]) {
+@@ -1635,13 +1669,10 @@
+         break;
+     case INDEX_op_setcond2_i32:
+         /* See brcond2_i32 comment */
+-        tcg_out_dat_reg(s, COND_AL, ARITH_CMP, 0,
+-                        args[2], args[4], SHIFT_IMM_LSL(0));
+-        tcg_out_dat_reg(s, COND_EQ, ARITH_CMP, 0,
+-                        args[1], args[3], SHIFT_IMM_LSL(0));
+-        tcg_out_dat_imm(s, tcg_cond_to_arm_cond[args[5]],
++        c = tcg_out_cmp2(s, args[5], args[1], args[2], args[3], args[4]);
++        tcg_out_dat_imm(s, tcg_cond_to_arm_cond[c],
+                         ARITH_MOV, args[0], 0, 1);
+-        tcg_out_dat_imm(s, tcg_cond_to_arm_cond[tcg_invert_cond(args[5])],
++        tcg_out_dat_imm(s, tcg_cond_to_arm_cond[tcg_invert_cond(c)],
+                         ARITH_MOV, args[0], 0, 0);
+         break;
+ 
+diff -ruN qemu-0.15.1/tcg/arm/tcg-target.h ../../qemu/tcg/arm/tcg-target.h
+--- qemu-0.15.1/tcg/arm/tcg-target.h	2011-10-12 22:11:43
++++ ../../qemu/tcg/arm/tcg-target.h	2026-12-26 19:52:08
+@@ -82,7 +82,9 @@
+ 
+ static inline void flush_icache_range(unsigned long start, unsigned long stop)
+ {
+-#if QEMU_GNUC_PREREQ(4, 1)
++#if defined(CONFIG_NSPIRE)
++    nsp_flush_icache(start, stop);
++#elif QEMU_GNUC_PREREQ(4, 1)
+     __builtin___clear_cache((char *) start, (char *) stop);
+ #else
+     register unsigned long _beg __asm ("a1") = start;
+diff -ruN qemu-0.15.1/vl.c ../../qemu/vl.c
+--- qemu-0.15.1/vl.c	2011-10-12 22:11:43
++++ ../../qemu/vl.c	2026-12-26 20:04:08
+@@ -1089,7 +1089,11 @@
+ 
+     while (dcl != NULL) {
+         if (dcl->gui_timer_interval &&
+-            dcl->gui_timer_interval < interval)
++            (dcl->gui_timer_interval < interval
++#ifdef CONFIG_NSPIRE
++             || true    /* the display code picks its own pace */
++#endif
++            ))
+             interval = dcl->gui_timer_interval;
+         dcl = dcl->next;
+     }
+@@ -1310,8 +1314,31 @@
+     qemu_notify_event();
+ }
+ 
++#ifdef CONFIG_NSPIRE
+ void main_loop_wait(int nonblocking)
+ {
++    int timeout;
++
++    if (!nonblocking) {
++        /* Nothing can arrive from outside, so sleep until the next timer. */
++        int64_t left;
++        timeout = 20;
++        qemu_bh_update_timeout(&timeout);
++        left = (nsp_deadline() - nsp_clock_ns()) / 1000000;
++        if (left < timeout) {
++            timeout = left;
++        }
++        if (timeout > 0) {
++            nsp_sleep_ms(timeout);
++        }
++    }
++    nsp_poll();
++    qemu_run_all_timers();
++    qemu_bh_poll();
++}
++#else
++void main_loop_wait(int nonblocking)
++{
+     fd_set rfds, wfds, xfds;
+     int ret, nfds;
+     struct timeval tv;
+@@ -1352,6 +1379,7 @@
+     qemu_bh_poll();
+ 
+ }
++#endif
+ 
+ #ifndef CONFIG_IOTHREAD
+ static int vm_request_pending(void)
+@@ -2093,7 +2121,10 @@
+     const char *log_mask = NULL;
+     const char *log_file = NULL;
+ 
++#ifndef CONFIG_NSPIRE
++    /* On the calculator the heap is already gone when atexit handlers run. */
+     atexit(qemu_run_exit_notifiers);
++#endif
+     error_set_progname(argv[0]);
+ 
+     init_clocks();
+@@ -3256,6 +3287,9 @@
+     default:
+         break;
+     }
++#ifdef CONFIG_NSPIRE
++    nsp_display_init(ds);
++#endif
+ 
+     /* must be after terminal init, SDL library changes signal handlers */
+     os_setup_signal_handling();

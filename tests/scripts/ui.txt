@@ -1,0 +1,99 @@
+expect 20000 UI TEST ready
+type Hello, World: C:\>dir *.* /w (a+b=c) "x" 'y' [z] {q} <p> _~|?!@#$%^&;~n
+expect 3000 Hello, World: C:\>dir *.* /w (a+b=c) "x" 'y' [z] {q} <p> _~|?!@#$%^&;
+down menu
+wait 100
+key 1
+key +
+key h
+up menu
+wait 100
+key flag
+key 8
+key flag
+type 8~n
+wait 300
+expect 2000 3b8647488
+pad 300 800 1 1
+wait 200
+pad 300 800 0 0
+wait 300
+expect 2000 3b8647488
+shot text
+down menu
+key z
+up menu
+wait 300
+shot zoom1
+down menu
+key z
+up menu
+wait 300
+shot zoom2
+down menu
+key z
+up menu
+key esc
+key 5
+expect 5000 disk write ok
+key esc
+key 1
+wait 600
+shot mode13
+key esc
+key 2
+wait 3000
+shot mode12
+key esc
+key 4
+wait 1500
+shot vesa
+key esc
+key 7
+wait 1500
+shot hicolor
+down menu
+key z
+up menu
+wait 500
+shot hizoom
+key doc
+wait 300
+shot menu
+key tab
+wait 300
+shot help
+key esc
+wait 200
+key esc
+wait 300
+key esc
+key 3
+wait 600
+key cat
+wait 300
+shot symbols
+key esc
+key doc
+wait 300
+key 2
+key 2
+key 2
+key 2
+key 2
+key 2
+key 2
+key 2
+key enter
+wait 500
+type info version~n
+expect 3000 0.15.1
+type info registers~n
+wait 500
+shot monitor
+key doc
+wait 300
+key 8
+key enter
+wait 300
+quit
