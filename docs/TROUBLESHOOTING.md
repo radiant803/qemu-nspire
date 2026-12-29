@@ -20,6 +20,9 @@
 | *...uses a qcow2 feature which is not supported... QCOW version 3* | The image was made with today's default settings | `qemu-img convert -O qcow2 -o compat=0.10 old.qcow2 new.qcow2.tns` |
 | *This file is too small to be a disk image* | The file is empty or was cut off | Copy it again |
 | *Boot failed: not a bootable disk*, *No bootable device* | The disk has no system on it, or is a `streamOptimized` VMDK | Make it startable ([steps 4 and 5](IMAGES.md#4-prepare-the-disk)), or convert it |
+| *.Error!Booting from Hard Disk...* again and again | A floppy image with the wrong size, used as a hard disk | [Correct its size](EXISTING-IMAGES.md#floppy-sizes) |
+| *Could not open disk image... No such file or directory* | A qcow2 that needs a second (backing) file | [Convert it](EXISTING-IMAGES.md#step-4-convert-it) on the computer |
+| *Not supported image type* | A VMDK split into several files | [Convert it](EXISTING-IMAGES.md#step-4-convert-it) |
 | A floppy starts as a hard disk | Its size is not exactly that of a floppy | A 1.44 MB floppy has 1,474,560 bytes |
 | DOS cannot read A: after *Change floppy* | The PC started without a floppy | Start with one, using `-fda` in an [options file](USING.md#options-files) |
 | *There is too little free memory to keep disk changes in memory* | "Disk changes: thrown away" needs extra memory | Choose less RAM, or let changes be saved |

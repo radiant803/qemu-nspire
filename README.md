@@ -16,7 +16,7 @@ Both files are at the top of this repository. Click to download:
 | **[`qemu.tns`](https://github.com/radiant803/qemu-nspire/raw/main/qemu.tns)** | The app (0.7 MB) |
 | **[`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/raw/main/freedos.qcow2.tns)** | A ready-made FreeDOS disk to try it with (0.9 MB) |
 
-Then follow [Install](#install). They are also on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest).
+Then follow [the steps below](#step-by-step). They are also on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest).
 
 ## Screenshots
 
@@ -43,59 +43,155 @@ The emulated PC has a 32-bit x86 processor, 2 to 32 MB of RAM (as much as the ca
 mouse, a floppy drive, a hard disk and a CD drive. x86 code is translated to ARM code on the calculator by QEMU's own
 just-in-time compiler.
 
-## Install
+## Step by step
+
+1. [Install it](#1-install-it) · 2. [Start your first PC](#2-start-your-first-pc) · 3. [Use the PC](#3-use-the-pc) · 4. [Switch off safely](#4-switch-off-safely)
+· 5. [Use an image you already have](#5-use-an-image-you-already-have) · 6. [Create your own image](#6-create-your-own-image) · 7. [Install Windows](#7-install-windows)
+· 8. [Combine disks and change settings](#8-combine-disks-and-change-settings) · 9. [Solve problems](#9-solve-problems)
+
+Each step explains the basics. **In depth** links to the full guide.
+
+### 1. Install it
 
 `qemu.tns` is a normal Ndless app, installed like any other. You do not have to build anything.
 
-1. Have a **TI-Nspire CX II** with [Ndless](https://ndless.me) r2016 or newer installed and running.
-2. **Back up your calculator.** Ndless apps run without memory protection, so a bug can force a restart. Do not use this in an exam.
-3. [Download](#download) `qemu.tns` and `freedos.qcow2.tns`.
-4. Copy both to the calculator like any document, for example with [TI's website](https://nspireconnect.ti.com). Leave about 5 MB free, because the disk grows
-   as you save files.
-5. Open `qemu.tns` from My Documents, choose **Start a disk image** and pick `freedos.qcow2`. Keep the suggested RAM.
+1. **Check your calculator.** It must be a **TI-Nspire CX II**. Older models do not work.
+2. **Back it up.** Ndless apps run without memory protection, so a bug can force a restart. Do not use this in an exam.
+3. **Install [Ndless](https://ndless.me)** r2016 or newer. With the standard installer, you repeat this after every restart of the calculator.
+4. **[Download](#download)** `qemu.tns` and `freedos.qcow2.tns`.
+5. **Copy both** to the calculator like any document. With [TI's website](https://nspireconnect.ti.com) in Chrome: *Connect to Calculator*, *Transfer File*, *To Calculator*. Leave about 5 MB free,
+   because the disk grows as you save files.
 
-**doc** opens QEMU's menu, and **scratchpad** switches the touchpad between arrow keys and mouse. Shut the system down before you quit. If the PC is stuck, hold **esc + del** for
-four seconds.
+**In depth:** [Installing](docs/INSTALL.md), with supported calculator versions, updating and removing.
 
-## The FreeDOS disk
+### 2. Start your first PC
 
-`freedos.qcow2.tns` is a 100 MB hard disk with FreeDOS 1.4, compressed to 0.9 MB. It has the usual DOS commands, a text editor (`EDIT`), and drivers for memory and mouse. Type
-`EDIT README.TXT` for help, and `HALT` to switch off.
+1. Open `qemu.tns` from My Documents.
+2. Choose **Start a disk image...** and pick `freedos.qcow2`.
+3. Keep the suggested RAM. QEMU picks an amount that fits your calculator.
+4. After a short while you see the FreeDOS logo and the prompt `C:\>`.
 
-- **Tested in the simulator:** starting, restarting, saving files, the editor, `CHKDSK` and switching off, with 4, 12 and 16 MB of RAM. It has not been tried on a real calculator yet.
-- **Based on what ran on a real CX II:** it uses the same kernel, command shell and most of the same programs as the FreeDOS floppy we tested there.
-- **Free software:** every program comes unchanged from the official FreeDOS packages. They are in the [`freedos`](freedos) folder with their source code.
+Try `DIR` to list files, `MEM` to show the memory, and `EDIT README.TXT` for the help text.
 
-## Disk images are prepared on a computer
+The disk has 100 MB of space, the usual DOS commands, a text editor, and drivers for memory and mouse. It is tested in the simulator, but has not been tried on a real calculator yet. It uses the same kernel and
+command shell as the FreeDOS floppy we ran on a real CX II. All programs come unchanged from the official FreeDOS packages, which are in the [`freedos`](freedos) folder with their source code.
 
-**We did not install Windows on the calculator.** Each system was installed on a computer first and copied over ready to use:
+**In depth:** [First start](docs/INSTALL.md#4-first-start) · [The start menu](docs/USING.md#the-start-menu)
 
-1. Install the system into a disk image with QEMU on a Mac.
-2. Set it up there: drivers, start-up files, and removing the setup files.
-3. Compress the image. Windows 95 came to 15.8 MB and Windows 3.1 to 5.6 MB.
-4. Test it in the simulator.
-5. Copy the finished image to the calculator and start it.
+### 3. Use the PC
 
-So the times on this page are for **starting** an installed system, not for installing one. Running a Windows installer on the calculator itself has not been tried and would be very slow.
+| Calculator | PC |
+|---|---|
+| Letters, digits, **enter**, **esc**, **tab**, **shift**, **ctrl** | The same |
+| **var** | Alt |
+| **del** | Backspace |
+| **menu** held, plus **1** to **9** | F1 to F9 |
+| **catalog** (the book) | List of all symbols |
+| Touchpad | Arrow keys in DOS, mouse in Windows. **scratchpad** switches |
+| **doc** | QEMU's own menu: screen size, Ctrl+Alt+Del, change disks, restart, quit |
+| **menu + z** | Enlarge the picture |
 
-**Have an image already?** Not every `.img` or `.qcow2` works, and most new `.qcow2` files must be converted first. See
-[Can I use an image I already have?](docs/IMAGES.md#can-i-use-an-image-i-already-have)
+The small dot in the top left corner shows what QEMU is doing. Green means the PC is running, even if nothing moves.
 
-[Making disk images](docs/IMAGES.md) shows how to do the same with your own.
+**In depth:** [Using it](docs/USING.md), with every key, the touchpad, the menus and the screen.
 
-## Documentation
+### 4. Switch off safely
+
+1. Shut down the system first: type `HALT` in our FreeDOS disk, or use **Start > Shut Down** in Windows 95. Both also close QEMU.
+2. In other systems, go back to the prompt or shut down, press **doc** and choose **Quit**.
+
+What the PC saves stays in the image file. If the PC is stuck, hold **esc + del** for four seconds. That is like pulling the plug, so unsaved work is lost.
+
+**In depth:** [Quitting safely](docs/USING.md#quitting-safely)
+
+### 5. Use an image you already have
+
+Not every `.img` or `.qcow2` works. The **file** must be a type QEMU 0.15.1 can open, and the **system inside** must suit a PC from the 1990s: 32-bit x86, about 16 MB of RAM or less.
+
+| You have | Do this |
+|---|---|
+| A floppy (`.img`) or CD (`.iso`) | Add `.tns` to the name: `game.img.tns` |
+| Any hard disk image (`.img`, `.qcow2`, `.vdi`, `.vhd`, `.vmdk`) | Convert it with the command below |
+
+```sh
+qemu-img convert -c -O qcow2 -o compat=0.10 mydisk.qcow2 newdisk.qcow2.tns
+```
+
+`qemu-img` comes with [QEMU](https://www.qemu.org/download/) for your computer. The part `compat=0.10` is needed because today's `.qcow2` files are too new for this version. `-c` compresses the disk.
+
+DOS, Windows 3.1 and Windows 95 work. Windows XP and newer, today's Linux, and anything 64-bit or for ARM does not.
+
+**In depth:** [Using an image you already have](docs/EXISTING-IMAGES.md), with every file type, which systems run, examples and error messages.
+
+### 6. Create your own image
+
+**Prepare it on a computer, not on the calculator.** Installing a system takes a lot of work from the processor, and a computer does it far faster. All our disks were made this way, including Windows:
+
+1. **Make an empty disk:** `qemu-img create -f raw disk.img 100M`
+2. **Install the system** in QEMU on the computer, starting from its floppy or CD.
+3. **Set it up:** drivers, start-up files, your own programs.
+4. **Remove what you do not need,** such as setup files, to keep it small.
+5. **Convert and compress it** with the command from [step 5](#5-use-an-image-you-already-have).
+6. **Test it on the computer** with little memory, then copy it over.
+
+A finished FreeDOS disk is about 0.9 MB, Windows 3.1 5.6 MB, and Windows 95 15.8 MB. The disk inside can be much bigger, because empty space is not stored.
+
+**In depth:** [Making disk images](docs/IMAGES.md), with a complete FreeDOS example, floppies, CDs, adding files, and making images small.
+
+### 7. Install Windows
+
+**No Microsoft software is included here, and it will not be.** You need your own copy of Windows and MS-DOS.
+
+1. Make a hard disk with MS-DOS 6.22 on your computer.
+2. Copy the Windows setup files onto it and run Setup there. Choose standard VGA and a PS/2 mouse.
+3. For Windows 95, choose the *Compact* setup and limit the swap file, so that it cannot fill the calculator.
+4. Convert the disk and copy it to the calculator.
+
+On a real CX II, Windows 95 takes about 3 minutes to **start**. That is an already installed system. Running a Windows installer on the calculator itself has not been tried and would be very slow.
+
+**In depth:** [Windows 3.1, Windows 95 and MS-DOS](docs/WINDOWS.md)
+
+### 8. Combine disks and change settings
+
+To use a hard disk with a floppy or CD, or to set the memory yourself, write a small text file whose name ends in `.qemu.tns`:
+
+```
+# FreeDOS with a floppy in drive A:
+-hda freedos.qcow2
+-fda games.img
+-boot c
+```
+
+It appears in the list like an image. The options are those of QEMU 0.15.
+
+**In depth:** [Options files](docs/USING.md#options-files)
+
+### 9. Solve problems
+
+| What you see | What to do |
+|---|---|
+| "Not supported document type" | Ndless is not running. Install it again |
+| Not enough free memory | Restart the calculator, install Ndless, and start QEMU first |
+| *QCOW version 3* | [Convert the image](#5-use-an-image-you-already-have) |
+| *No bootable device* | There is no system on this disk, or it has the wrong type |
+| The mouse pointer does not move | Press **scratchpad** |
+| It seems to hang | Look at the dot. Green means it is working |
+| The calculator does not connect to the computer | Quit QEMU first |
+
+**In depth:** [Problems and solutions](docs/TROUBLESHOOTING.md)
+
+## All guides
 
 | Page | What is in it |
 |---|---|
 | [Installing](docs/INSTALL.md) | Ndless, copying files, first start, updating |
 | [Using it](docs/USING.md) | All keys, touchpad and mouse, menus, options files |
-| [Making disk images](docs/IMAGES.md) | Floppies, CDs and hard disks step by step, formats that work, making images small |
+| [Using an image you already have](docs/EXISTING-IMAGES.md) | Which images work, converting, examples |
+| [Making disk images](docs/IMAGES.md) | Floppies, CDs and hard disks step by step, making images small |
 | [Windows and MS-DOS](docs/WINDOWS.md) | Installing Windows 3.1 and 95 from your own disks |
 | [Problems and solutions](docs/TROUBLESHOOTING.md) | Error messages and what to do |
 | [Building and testing](docs/BUILDING.md) | Compiling, the simulator, the tests |
 | [Technical notes](docs/DETAILS.md) | How the port was tested, Arch Linux, safety measures |
-
-**No Microsoft software is included here, and it will not be.** You need your own copy of Windows or MS-DOS.
 
 ## Testing
 
@@ -141,9 +237,10 @@ We plan to work on these. There are no dates yet.
 - [ ] **Windows 95 is slow.** Menus and programs can take 5 to 20 seconds to open the first time.
 - [ ] **Fast typing gets ahead of Windows 95.** The letters are kept, but appear late.
 - [ ] **Newer qcow2 images do not open.** They must be converted with `compat=0.10`.
-- [ ] **`streamOptimized` VMDK images** open, but the PC cannot start from them.
+- [ ] **Some VMware disks** (`streamOptimized`, or split into several files) must be converted too.
 - [ ] **The early freeze** at an idle DOS prompt has not come back, but its cause was never proven.
-- [ ] **Changing CDs** from the menu, and hard disks above 504 MB, still need testing.
+- [ ] **Changing CDs** from the menu still needs testing.
+- [ ] **Hard disks above 504 MB** work with FreeDOS in the simulator (up to 1.9 GB), but are not tested on a real calculator.
 - [ ] **CX II-T and CX II CAS** still need testing on real calculators.
 - [ ] **Building** has only been tested on an Apple Silicon Mac.
 
