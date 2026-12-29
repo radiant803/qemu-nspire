@@ -83,7 +83,7 @@ The app was tested and debugged on a **real TI-Nspire CX II** as well as in the 
 | Froze at an idle DOS prompt after a minute or two | Calculator | Not seen again since the fix |
 | Suggested more RAM than would fit | Calculator | Fixed |
 | Mouse pointer did not move in Windows | Calculator | Fixed, confirmed on the calculator |
-| Status dot drawn as four marks along the top edge | Calculator photo | Fixed, checked in the simulator |
+| Status dot drawn as four marks along the top edge | Calculator photo | Fixed, confirmed on the calculator |
 | Letters lost while Windows 95 was busy | Simulator | Fixed, confirmed on the calculator |
 
 The simulator was then used to repeat a problem, find its cause and check the fix, and for automatic tests: the processor, disk formats, full storage, little memory, and a simulated hour
