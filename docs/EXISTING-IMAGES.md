@@ -230,7 +230,7 @@ To try an image without changing it, set **Disk changes: thrown away** in the fi
 
 ### More than one image
 
-To use a hard disk together with a floppy or CD, write an [options file](USING.md#options-files). This one was tested. It starts FreeDOS from the hard disk with a floppy in drive A:, and is called `games.qemu.tns`:
+To use a hard disk together with a floppy or CD, write an [options file](USING.md#options-files). This one was tested. It starts [our FreeDOS disk](../freedos.qcow2.tns) with [our games floppy](../games.img.tns) in drive A:, and is called `games.qemu.tns`:
 
 ```
 # FreeDOS with a floppy in drive A:
@@ -239,7 +239,7 @@ To use a hard disk together with a floppy or CD, write an [options file](USING.m
 -boot c
 ```
 
-Start `games.qemu` from the list instead of the disk. This is also the way to **use files from an old floppy**, or a floppy that cannot start by itself.
+Start `games.qemu` from the list instead of the disk. Then type `A:` and, for example, `SNAKE`. This is also the way to **use files from an old floppy**, or a floppy that cannot start by itself.
 
 ## Examples
 

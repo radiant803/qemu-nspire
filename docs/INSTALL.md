@@ -38,8 +38,9 @@ You need:
 
 1. [`qemu.tns`](https://github.com/radiant803/qemu-nspire/raw/main/qemu.tns), the app. It is ready to use, so you do not have to build anything. It is a normal Ndless app: copy it to the calculator and open it
 2. At least one disk image. The easiest is our ready-made [`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/raw/main/freedos.qcow2.tns). To use other systems, see [Making disk images](IMAGES.md)
+3. Optional: [`games.img.tns`](https://github.com/radiant803/qemu-nspire/raw/main/games.img.tns), a floppy with nine small free games. It starts by itself
 
-Both are at the top of this repository, and on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest). To check a file from the releases page, compare it with
+All are at the top of this repository, and on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest). To check a file from the releases page, compare it with
 `SHA256SUMS.txt` there.
 
 **Every file name must end in `.tns`**, or the calculator will not accept it. Add it to the full name:

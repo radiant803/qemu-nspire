@@ -9,12 +9,13 @@ TI-Nspire CX II, as an [Ndless](https://ndless.me) program. It boots DOS, Window
 
 ## Download
 
-Both files are at the top of this repository. Click to download:
+These files are at the top of this repository. Click to download:
 
 | File | What it is |
 |---|---|
 | **[`qemu.tns`](https://github.com/radiant803/qemu-nspire/raw/main/qemu.tns)** | The app (0.7 MB) |
 | **[`freedos.qcow2.tns`](https://github.com/radiant803/qemu-nspire/raw/main/freedos.qcow2.tns)** | A ready-made FreeDOS disk to try it with (0.9 MB) |
+| **[`games.img.tns`](https://github.com/radiant803/qemu-nspire/raw/main/games.img.tns)** | Optional: a floppy with nine small free DOS games (1.5 MB) |
 
 Then follow [the steps below](#step-by-step). They are also on the [releases page](https://github.com/radiant803/qemu-nspire/releases/latest).
 
@@ -24,6 +25,7 @@ Then follow [the steps below](#step-by-step). They are also on the [releases pag
 |---|---|
 | ![Windows 95 with the Start menu open](screenshots/win95-start.png) | ![Notepad in Windows 95](screenshots/win95-notepad.png) |
 | ![Windows 3.1 Program Manager](screenshots/win31-desktop.png) | ![Solitaire in Windows 3.1](screenshots/win31-solitaire.png) |
+| ![Snake](screenshots/games-snake.png) | ![Sudoku](screenshots/games-sudoku.png) |
 | ![FreeDOS](screenshots/freedos.png) | ![Choosing a disk image](screenshots/qemu-files.png) |
 
 **The pictures in this table were taken in a simulator**, not on a calculator. They show what the same `qemu.tns` draws on its 320×240 screen, enlarged 2×
@@ -75,6 +77,22 @@ Try `DIR` to list files, `MEM` to show the memory, and `EDIT README.TXT` for the
 
 The disk has 100 MB of space, the usual DOS commands, a text editor, and drivers for memory and mouse. It is tested in the simulator, but has not been tried on a real calculator yet. It uses the same kernel and
 command shell as the FreeDOS floppy we ran on a real CX II. All programs come unchanged from the official FreeDOS packages, which are in the [`freedos`](freedos) folder with their source code.
+
+**Want games?** Copy `games.img.tns` too and pick `games.img` from the list. It starts by itself and shows its menu. Type a name and press enter:
+
+| Type | Game | Played with |
+|---|---|---|
+| `SNAKE` | Zmiy, a snake game | Arrow keys |
+| `VITETRIS` | Falling blocks | Arrow keys |
+| `ROW4` | Four in a row | Keys |
+| `SENET` | An ancient Egyptian board game | Keys |
+| `HANGMAN` | Guess the word | Letters |
+| `SAYSWHO` | Repeat the colours | Arrow keys or mouse |
+| `ELIZA` | A famous early chat program | Letters |
+| `BLKDROP` | Click groups of blocks | Mouse |
+| `SUDOKU86` | Sudoku | Mouse or keys |
+
+All nine start in the simulator. This disk has not been tried on a real calculator yet. If the arrow keys or the mouse do not react, press **scratchpad** to switch the touchpad.
 
 **In depth:** [First start](docs/INSTALL.md#4-first-start) · [The start menu](docs/USING.md#the-start-menu)
 
@@ -256,8 +274,9 @@ We plan to work on these. There are no dates yet.
 |---|---|
 | [`qemu.tns`](qemu.tns) | **The app** |
 | [`freedos.qcow2.tns`](freedos.qcow2.tns) | **The FreeDOS disk** |
+| [`games.img.tns`](games.img.tns) | **The games floppy** |
 | [`docs/`](docs) | The guides |
-| [`freedos/`](freedos) | How the FreeDOS disk is made, and the source code of its programs |
+| [`freedos/`](freedos) | How the FreeDOS and games disks are made, and the source code of their programs |
 | [`src/nspire/`](src/nspire) | The calculator side of the port |
 | [`src/qemu/`](src/qemu) | QEMU 0.15.1 with the changes for the calculator |
 | [`sim/`](sim) | The simulator |
