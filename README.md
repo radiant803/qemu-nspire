@@ -90,9 +90,11 @@ command shell as the FreeDOS floppy we ran on a real CX II. All programs come un
 | `SAYSWHO` | Repeat the colours | Arrow keys or mouse |
 | `ELIZA` | A famous early chat program | Letters |
 | `BLKDROP` | Click groups of blocks | Mouse |
-| `SUDOKU86` | Sudoku | Mouse or keys |
+| `SUDOKU86` | Sudoku | Mouse. **menu + 5** saves, **menu + 7** loads |
 
-All nine start in the simulator. This disk has not been tried on a real calculator yet. If the arrow keys or the mouse do not react, press **scratchpad** to switch the touchpad.
+**For the mouse games, press scratchpad first,** so that the touchpad works as a mouse. Press it again to get the arrow keys back.
+
+Tested in the simulator: all nine start, Four in a Row, BlockDrop and Sudoku were played for a few moves, and a saved Sudoku was still there after a restart. This disk has not been tried on a real calculator yet.
 
 **In depth:** [First start](docs/INSTALL.md#4-first-start) · [The start menu](docs/USING.md#the-start-menu)
 
