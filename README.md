@@ -284,7 +284,7 @@ See [Building and testing](docs/BUILDING.md). QEMU 0.15.1 is old on purpose: lat
 - **[Ndless](https://ndless.me)** by its developers, which makes programs like this possible on the calculator
 - **[FreeDOS](https://www.freedos.org)** by Jim Hall and the FreeDOS contributors, used for the ready-made disk
 
-**AI was used during development.** Claude, an AI model by Anthropic, was used through Claude Code for the code, the tests and simulator, and the documentation. Testing on the real calculator was done by hand.
+AI was used during development.
 
 ## Licence
 
