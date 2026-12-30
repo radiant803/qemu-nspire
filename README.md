@@ -278,6 +278,14 @@ See [Building and testing](docs/BUILDING.md). QEMU 0.15.1 is old on purpose: lat
 
 [nBox](https://github.com/Ziyang-Bai/nBox) brings DOSBox to the TI-Nspire CX and CX II, and also runs Windows 3.1.
 
+## Credits
+
+- **[QEMU](https://www.qemu.org)** by Fabrice Bellard and the QEMU developers, which this is a port of
+- **[Ndless](https://ndless.me)** by its developers, which makes programs like this possible on the calculator
+- **[FreeDOS](https://www.freedos.org)** by Jim Hall and the FreeDOS contributors, used for the ready-made disk
+
+**AI was used during development.** Claude, an AI model by Anthropic, was used through Claude Code for the code, the tests and simulator, and the documentation. Testing on the real calculator was done by hand.
+
 ## Licence
 
 QEMU as a whole is released under the GNU General Public License, version 2; some parts have other compatible licences. See
