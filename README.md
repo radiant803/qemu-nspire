@@ -5,7 +5,7 @@ TI-Nspire CX II, as an [Ndless](https://ndless.me) program. It boots DOS, Window
 
 <img src="screenshots/calculator-win95.jpg" width="480" alt="Windows 95 with My Computer and the Start menu open, running on a real TI-Nspire CX II">
 
-*Windows 95 running on a real TI-Nspire CX II. The small square in the top left corner is QEMU's [status dot](docs/USING.md#screen).*
+*Windows 95 (Compact installation) running on a real TI-Nspire CX II. The small square in the top left corner is QEMU's [status dot](docs/USING.md#screen).*
 
 ## Download
 
@@ -38,8 +38,11 @@ does not answer over USB while QEMU runs.
 |---|---|---|
 | FreeDOS 1.4 | Yes | Yes |
 | Windows 3.1 (on MS-DOS 6.22) | Yes, with the touchpad as mouse | Yes |
-| Windows 95 | Yes, about 3 minutes to the desktop | Yes, with 8 or 12 MB of RAM |
+| Windows 95 (Compact installation) | Yes, about 3 minutes to the desktop | Yes, with 8 or 12 MB of RAM |
 | Arch Linux 0.5 (2003) | Not tried | Yes |
+
+The Windows 95 we booted is the original release (4.00.950), installed with Setup's **Compact** option, the smallest one. It has Explorer, Notepad, the MS-DOS prompt
+and Control Panel, but not Paint, WordPad, Calculator or the games. We have not tried a Typical or full installation.
 
 The emulated PC has a 32-bit x86 processor, 2 to 32 MB of RAM (as much as the calculator can spare), VGA graphics, a PS/2 keyboard and
 mouse, a floppy drive, a hard disk and a CD drive. x86 code is translated to ARM code on the calculator by QEMU's own
